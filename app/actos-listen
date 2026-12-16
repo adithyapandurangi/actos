@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Makes ActOS listen right away (bound to Windows key + Enter).
+exec /usr/bin/python3 - <<'PY'
+import json, pathlib, urllib.request
+token = (pathlib.Path.home() / ".actos/panel.token").read_text().strip()
+req = urllib.request.Request("http://127.0.0.1:8765/listen", data=b"{}", method="POST",
+                             headers={"X-ActOS-Token": token, "Content-Type": "application/json"})
+urllib.request.urlopen(req, timeout=3)
+PY

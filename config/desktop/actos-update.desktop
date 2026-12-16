@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Update ActOS
+Comment=Install the newest actos.zip from your downloads or a USB stick
+Exec=sh -c 'for t in gnome-terminal ptyxis x-terminal-emulator foot; do if command -v $t >/dev/null; then case $t in gnome-terminal|ptyxis) exec $t -- bash -c "actos-update; read -p \\"Press Enter to close.\\" x";; x-terminal-emulator) exec $t -e bash -c "actos-update; read -p \\"Press Enter to close.\\" x";; foot) exec foot bash -c "actos-update; read -p \\"Press Enter to close.\\" x";; esac; fi; done'
+Icon=/opt/actos/actos-icon.svg
+Terminal=false
+Categories=Utility;

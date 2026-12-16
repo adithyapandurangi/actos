@@ -1,0 +1,8 @@
+{
+  "name": "ActOS (text mode test, local brain)",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "hostRequirements": { "cpus": 4, "memory": "16gb" },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y poppler-utils tesseract-ocr tesseract-ocr-deu zstd && pip install requests rich numpy python-docx icalendar python-dateutil anthropic && curl -fsSL https://ollama.com/install.sh | sh",
+  "postStartCommand": "nohup ollama serve > /tmp/ollama.log 2>&1 & sleep 3 && ollama pull qwen3:4b && ollama pull nomic-embed-text",
+  "containerEnv": { "OS_ENV_PREFIX": "ACT", "ACT_INPUT": "text", "ACT_LOCAL_MODEL": "qwen3:4b", "ACT_WORKSPACE": "/workspaces/Documents", "ACT_WATCH_DIRS": "/workspaces/Downloads,/workspaces/Documents" }
+}

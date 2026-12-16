@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ActOS Assistant
+Comment=Your proactive assistant
+Exec=/opt/actos/start-desktop.sh
+Icon=ai.actos.assistant
+StartupWMClass=ai.actos.assistant
+Terminal=false
+Categories=Utility;
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,981 @@
+<!doctype html>
+<html data-theme="light" lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<title>ActOS</title>
+<style>
+:root{
+  --bg:#0b1220; --bg2:#0f1a2e; --card:#131f36; --card2:#1a2944; --line:#22345a; --field-line:#5a6e96;
+  --text:#e9eef8; --muted:#8fa0bf; --accent:#7fd1c7; --purple:#b9a7ff; --warn:#f08f72; --ok:#7fd1c7;
+  --grad:linear-gradient(135deg,#b9a7ff 0%,#7fd1c7 100%);
+  --r:16px; --font:"Ubuntu","Cantarell",system-ui,"DejaVu Sans",sans-serif;
+  --fs-xs:12px; --fs-s:13px; --fs-m:15px; --fs-l:20px; --fs-xl:28px;
+  --glow1:#1b2550; --glow2:#0f3b44; --you:#2a3b63; --off:#7a88a6; --cloud-bg:#3a2d63; --cloud-fg:#d8ccff; --talk-off:#2f3a52;
+  --on-grad:#0b1220;   /* text on the gradient (logo only) */
+  --on-accent:#0b1220; /* text on solid accent buttons */
+}
+/* Light theme (the default from version 28); the sun/moon button in the top bar switches */
+:root[data-theme="light"]{
+  --bg:#f4f6fb; --bg2:#eef2f8; --card:#ffffff; --card2:#f0f3f9; --line:#dbe2ee; --field-line:#7b8aa3;
+  --text:#17213a; --muted:#5b6983; --accent:#1a7566; --purple:#5b44c9; --warn:#b24521; --ok:#1a7566;
+  --glow1:#e6e0ff; --glow2:#d4f1ec; --you:#dfe5ff; --off:#6b7890; --cloud-bg:#ece6ff; --cloud-fg:#5541c4; --talk-off:#dfe4ee;
+  --on-accent:#ffffff;
+}
+:root[data-theme="light"] .card{box-shadow:0 1px 3px rgba(23,33,58,.06)}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+/* The theme fades only while it changes (class set for 700 ms by applyTheme) */
+:root.theming,:root.theming *{transition:background-color .7s ease,color .7s ease,border-color .7s ease !important}
+/* ---------- focus: one ring for everything */
+:focus-visible,input:focus,textarea:focus,select:focus{outline:3px solid var(--accent);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:fixed;left:12px;top:-60px;z-index:50;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+.skip:focus{top:12px}
+/* 4.1: Work / Personal filter, group headings, and tasks that glide to their new place */
+.laterhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.laterhead .clearg{min-height:28px;padding:3px 10px;font-size:var(--fs-s)}
+.laterhead .clearg.sure{background:var(--danger, #c0392b);color:#fff;border-color:transparent}
+.groupchips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin:0 0 4px}
+.groupchips button{min-height:32px;padding:5px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:var(--fs-s);font-weight:600;color:var(--muted)}
+.groupchips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.grouphead{font-size:var(--fs-xs);font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:6px 2px 0}
+.area{font-size:var(--fs-xs);font-weight:700;padding:2px 7px;border-radius:999px;margin-right:6px}
+.area.work{background:var(--cloud-bg);color:var(--cloud-fg)}
+.area.personal{background:var(--card2);color:var(--accent)}
+.list .item.enter{animation:enter .45s ease}
+@keyframes enter{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+html,body{margin:0;height:100%;background:radial-gradient(1200px 600px at 10% -10%,var(--glow1) 0%,transparent 60%),radial-gradient(900px 500px at 110% 10%,var(--glow2) 0%,transparent 55%),var(--bg);color:var(--text);font:var(--fs-m)/1.45 var(--font)}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--field-line);border-radius:12px;padding:11px 13px;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+::placeholder{color:var(--muted);opacity:1}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100%;height:100dvh;max-width:2400px;margin:0 auto}
+/* ---------- top bar */
+.top{display:flex;align-items:center;gap:16px;padding:16px 24px}
+.brand{display:flex;align-items:center;gap:10px;margin:0;font-weight:700;font-size:17px;letter-spacing:.2px;line-height:1.25}
+.logo{width:34px;height:34px;border-radius:11px;background:var(--grad);display:grid;place-items:center;color:var(--on-grad);font-weight:800}
+.brand small{display:block;font-weight:500;font-size:var(--fs-xs);color:var(--muted);letter-spacing:0}
+.status{display:flex;align-items:center;gap:10px;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:14px}
+body.lost .status{border-color:var(--warn)}
+.orb{width:12px;height:12px;flex:none;border-radius:50%;background:var(--accent);box-shadow:0 0 0 0 rgba(127,209,199,.6)}
+.orb.listening{background:var(--purple);animation:pulse 1.2s infinite}
+.orb.working{background:var(--accent);animation:breathe 1.6s ease-in-out infinite}
+.orb.speaking{background:var(--purple);animation:pulse 1.6s infinite}
+.orb.off{background:var(--off)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(185,167,255,.6)}70%{box-shadow:0 0 0 12px rgba(185,167,255,0)}100%{box-shadow:0 0 0 0 rgba(185,167,255,0)}}
+@keyframes breathe{0%,100%{transform:scale(.75);opacity:.65}50%{transform:scale(1.15);opacity:1}}
+.brainbadge{font-size:var(--fs-xs);padding:3px 9px;border-radius:999px;background:var(--card2);color:var(--muted)}
+.brainbadge.cloud{background:var(--cloud-bg);color:var(--cloud-fg)}
+.spacer{flex:1}
+.mic{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:var(--fs-s)}
+.meter{width:90px;height:6px;border-radius:9px;background:var(--card2);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--grad);transition:width .15s}
+.clock{font-weight:600;color:var(--muted);font-size:14px;min-width:110px;text-align:right;font-variant-numeric:tabular-nums}
+.stopbtn{margin-left:8px;min-height:32px;padding:4px 12px;border-radius:999px;border:1px solid var(--warn);background:transparent;color:var(--warn);font-weight:600;cursor:pointer}
+.stopbtn:hover{background:var(--warn);color:var(--on-accent)}
+.themebtn{width:36px;height:36px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:17px}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);padding:4px;border-radius:12px}
+.tabs button{background:none;padding:7px 14px;border-radius:9px;color:var(--muted);font-weight:600;font-size:14px}
+.tabs button:hover,.snav button:hover{color:var(--text)}
+.tabs button.on{background:var(--card2);color:var(--text)}
+.phoneonly{display:none}
+.isphone #snav button:not([data-s=phone]), .isphone button[data-url], .isphone #ubtn, .isphone #ucheck{display:none}
+/* ---------- hover states, shared by all buttons */
+.btn:hover,.chip:hover,.tick:hover,.groupchips button:hover,.detail .links button:hover,.themebtn:hover,.talk.clip:hover{border-color:var(--muted)}
+.btn.primary:hover,.chip.primary:hover,.talk:not(.off):not(.clip):hover{box-shadow:0 4px 14px rgba(0,0,0,.2)}
+/* ---------- layout */
+.main{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,1.15fr);gap:20px;padding:0 24px;min-height:0;overflow-y:auto;scroll-padding-bottom:140px}
+.col{display:flex;flex-direction:column;gap:16px;min-height:0}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.ch{margin:0 0 12px;font-size:var(--fs-s);font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.card.update{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#ucard[hidden]{display:none}
+/* ---------- question */
+.question{border:1px solid rgba(185,167,255,.45);background:linear-gradient(135deg,rgba(185,167,255,.13),rgba(127,209,199,.08)),var(--card)}
+.question p{margin:0 0 14px;font-size:var(--fs-l);font-weight:600;line-height:1.35}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.question .chips{gap:10px}
+.chip{padding:10px 16px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:600}
+.chip.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.chip.danger{background:transparent;color:var(--warn)}
+.chip.danger:hover{border-color:var(--warn)}
+.detail{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.detail .origin{font-size:14px;color:var(--muted)}
+.detail .origin b{color:var(--text)}
+.detail .excerpt{white-space:pre-wrap;word-wrap:break-word;max-height:170px;overflow:auto;font-size:14px;line-height:1.45;
+  background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.detail .row2{font-size:14px;line-height:1.45}
+.detail .row2 span{color:var(--muted);font-weight:600;margin-right:4px}
+.detail .links{display:flex;flex-wrap:wrap;gap:8px}
+.detail .links button{font-size:var(--fs-s);padding:7px 12px;border-radius:9px;background:var(--card2);border:1px solid var(--line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---------- chat */
+.chat{flex:1;min-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 4px 0;scroll-behavior:smooth}
+.msg{max-width:78%;padding:11px 15px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;animation:in .18s ease-out}
+.msg.you{align-self:flex-end;background:var(--you);border-bottom-right-radius:5px}
+.msg.actos{align-self:flex-start;background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:5px}
+.msg time{display:block;font-size:var(--fs-xs);color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.empty{color:var(--muted);text-align:center;margin:auto;padding:30px}
+.empty b{display:block;font-size:22px;color:var(--text);margin-bottom:6px}
+/* ---------- side lists */
+.list{display:flex;flex-direction:column;gap:8px}
+.taskcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.taskcol{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-right:4px;container-type:inline-size}
+@container (max-width:400px){
+  .taskcol .item{flex-wrap:wrap;align-items:center;row-gap:6px}
+  .taskcol .item>.itemmain{flex:1 1 100% !important;min-width:0}
+  .taskcol .item .tag{margin-right:auto;margin-left:0}
+}
+.item{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:var(--bg2);border:1px solid transparent;text-align:left;width:100%}
+.item[data-id]:hover{border-color:var(--line)}
+.itemmain{flex:1;min-width:0;display:flex;flex-direction:column;padding:0;margin:0;background:none;border:0;border-radius:8px;text-align:left;color:inherit}
+.itemmain:active:not(:disabled){transform:none}
+.item .when{font-weight:700;color:var(--accent);min-width:52px;font-size:14px;font-variant-numeric:tabular-nums}
+.item .t{display:block;font-weight:600}
+.item .s{display:block;font-size:var(--fs-s);color:var(--muted)}
+.item.now{border-color:var(--accent)}
+.item.overdue .t{color:var(--warn)}
+.ticks{display:flex;gap:6px;margin-left:8px;flex:none}
+.tick{width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;font-weight:700;border:1px solid var(--line);background:var(--card2);cursor:pointer}
+.tick.yes:hover{background:var(--ok);color:var(--on-accent);border-color:var(--ok)}
+.tick.no:hover{background:var(--warn);color:var(--on-accent);border-color:var(--warn)}
+#undobar{position:fixed;left:50%;bottom:92px;transform:translate(-50%,8px);display:flex;opacity:0;visibility:hidden;gap:14px;align-items:center;padding:10px 12px 10px 18px;border-radius:999px;background:var(--card2);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.18);z-index:20;
+  transition:opacity .2s ease,transform .2s ease,visibility 0s linear .2s}
+#undobar.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .2s ease,transform .2s ease,visibility 0s}
+.tag{font-size:var(--fs-xs);padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--muted);white-space:nowrap}
+.tag.nowtag{background:var(--accent);color:var(--on-accent);font-weight:700;margin-left:auto}
+/* ---------- activity */
+.timeline{display:flex;flex-direction:column;gap:2px;overflow-y:auto;max-height:100%}
+.step{display:grid;grid-template-columns:64px 92px 1fr;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:var(--fs-s)}
+.step time{color:var(--muted);font-variant-numeric:tabular-nums}
+.step .k{font-weight:700;color:var(--purple)}
+.step .k.Problem{color:var(--warn)}
+.step .k.Cloud{color:var(--cloud-fg)}
+.step .k.Result{color:var(--accent)}
+/* ---------- composer */
+.composer{display:flex;gap:10px;align-items:center;padding:16px 24px 20px}
+body.lost .composer{opacity:.55}
+.talk{width:54px;height:54px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;flex:none;box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.talk.live{box-shadow:0 0 0 4px var(--purple)}
+.talk.rec{background:var(--warn);animation:pulse 1s infinite}
+.talk.off{background:var(--talk-off);color:var(--muted);box-shadow:none}
+.talk svg{width:24px;height:24px}
+.talk.clip{background:var(--card2);color:var(--text);box-shadow:none;border:1px solid var(--line);width:48px;height:48px}
+body.dropping .app{outline:3px dashed var(--accent);outline-offset:-10px}
+.composer input{border-radius:999px;padding:15px 20px;font-size:16px;min-width:0}
+.btn{padding:12px 18px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-weight:600;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+/* ---------- pages */
+.page{display:none;padding:0 24px;overflow-y:auto}
+.page.on{display:block}
+.settings{display:grid;grid-template-columns:220px 1fr;gap:20px;max-width:1100px}
+.snav{display:flex;flex-direction:column;gap:4px}
+.snav button{text-align:left;padding:11px 14px;border-radius:10px;background:none;color:var(--muted);font-weight:600}
+.snav button.on{background:var(--card);color:var(--text)}
+.form{display:flex;flex-direction:column;gap:12px;max-width:620px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.form label,.form .flabel{font-weight:600;font-size:14px}
+.form label.guide{font-weight:400}
+.help{color:var(--muted);font-size:14px}
+.guide{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.guide ol{margin:6px 0 10px 18px;padding:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.result{font-weight:600}
+.result.ok{color:var(--ok)} .result.bad{color:var(--warn)}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 16px;font-size:var(--fs-m)}
+.kv div:nth-child(odd){color:var(--muted)}
+.code{font:700 34px/1 ui-monospace,monospace;letter-spacing:6px;color:var(--accent)}
+.qr{background:#fff;padding:10px;border-radius:12px;width:200px}
+.pair{max-width:420px;margin:12vh auto;text-align:center}
+.pair input{text-align:center;font-size:var(--fs-xl);letter-spacing:8px}
+/* ---------- touch screens: bigger ticks */
+@media (pointer:coarse){
+  .tick{width:40px;height:40px}
+  .ticks{gap:10px}
+}
+/* ---------- phone */
+@media (max-width:860px){
+  .top{padding:12px 14px;gap:10px;flex-wrap:wrap}
+  .mic,.clock,.brand small,.brainbadge{display:none}
+  .status{min-width:0;flex:1 1 auto}
+  #statusText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tabs{order:10;flex:1 1 100%;overflow-x:auto}
+  .tabs button{flex:1 0 auto;min-height:40px;padding:9px 12px}
+  .tabs .phoneonly{display:inline-block}
+  .main{grid-template-columns:minmax(0,1fr);padding:0 12px}
+  .side{display:none}
+  .main.showside .side{display:flex}
+  .main.showside>.col:first-child{display:none}
+  .taskcols{grid-template-columns:minmax(0,1fr)}
+  .taskcol{overflow:visible}
+  .composer{padding:10px 12px 14px}
+  .msg{max-width:88%}
+  .settings{grid-template-columns:1fr}
+  .snav{flex-direction:row;overflow-x:auto}
+  .page{padding:0 12px}
+  .composer .wide{display:none}
+  .detail .excerpt{max-height:120px}
+  .detail .origin{overflow-wrap:anywhere}
+  input,textarea,select{font-size:16px}
+  .tick{width:40px;height:40px}
+  .ticks{gap:10px}
+  .stopbtn,.groupchips button,.detail .links button{min-height:40px;padding-inline:14px}
+  .chip{min-height:44px}
+  #undobar{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+/* ---------- less motion when the system asks for it */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+  .orb.listening,.orb.speaking{box-shadow:0 0 0 4px rgba(185,167,255,.45)}
+  .orb.working{transform:none}
+  button:active:not(:disabled){transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" id="skip" href="#main">Skip to content</a>
+<div class="app" id="app">
+  <header class="top">
+    <h1 class="brand"><span class="logo" aria-hidden="true">A</span><span>ActOS<small>Your smart personal assistant</small></span></h1>
+    <div class="status"><span class="orb" id="orb" aria-hidden="true"></span><span id="statusText" role="status" aria-live="polite">Connecting…</span><span class="brainbadge" id="brain">local</span><button type="button" class="stopbtn" id="stopbtn" hidden title="Stop">Stop</button></div>
+    <div class="spacer"></div>
+    <div class="mic"><span id="micName">Microphone</span><div class="meter" aria-hidden="true"><i id="meter"></i></div></div>
+    <button type="button" class="themebtn" id="themebtn" title="Look: automatic (dark in the evening)" aria-label="Look: automatic (dark in the evening)">◐</button>
+    <div class="clock" id="clock"></div>
+    <nav class="tabs" id="tabs" aria-label="Main">
+      <button type="button" data-page="home" class="on" aria-current="page">Home</button>
+      <button type="button" data-page="tasks" class="phoneonly">Tasks</button>
+      <button type="button" data-page="activity">Activity</button>
+      <button type="button" data-page="settings">Settings</button>
+      <button type="button" data-page="about">About</button>
+    </nav>
+  </header>
+
+  <section class="page on" id="page-home" style="display:contents">
+    <main class="main" id="main" tabindex="-1">
+      <div class="col">
+        <div class="card question update" id="ucard" hidden>
+          <span style="flex:1;font-weight:600" id="utext"></span><button type="button" class="chip primary" id="ubtn">Install now</button></div>
+        <div class="card question" id="qcard" hidden><p id="qtext"></p><div class="detail" id="qdetail" hidden></div><div class="chips" id="chips"></div></div>
+        <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0">
+          <div class="chat" id="chat" role="log" aria-label="Conversation" aria-live="off"><div class="empty"><b>Connecting…</b>One moment.</div></div>
+        </div>
+      </div>
+      <aside class="col side" aria-label="Your day and tasks">
+        <div class="card"><h2 class="ch">Today</h2><div class="list" id="today"></div></div>
+        <div class="card taskcols" style="flex:1;min-height:0"><div class="groupchips" id="groupchips" role="group" aria-label="Show tasks"></div><div class="taskcol"><h2 class="ch" id="urgent-head">Urgent</h2><div class="list" id="tasks"></div></div><div class="taskcol"><h2 class="ch" id="later-head">Later</h2><div class="list" id="later"></div></div></div>
+        <div class="card"><h2 class="ch">Live activity</h2><div class="timeline" id="mini" style="max-height:170px"></div></div>
+      </aside>
+    </main>
+    <footer class="composer">
+      <button type="button" class="talk" id="talk" title="Talk" aria-label="Talk" aria-pressed="false"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="button" class="talk clip" id="clip" title="Upload a file (or drop it on the window)" aria-label="Upload a file"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 11.5 12.6 19.9a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg></button>
+      <input type="file" id="pick" multiple hidden>
+      <input id="say" placeholder="Type to ActOS, or say “Okay Nova”…" autocomplete="off" aria-label="Type a message to ActOS">
+      <button type="button" class="btn primary" id="send">Send</button>
+      <button type="button" class="btn wide" id="next">What's next?</button>
+      <button type="button" class="btn wide" id="listenbtn">Stop listening</button>
+      <input type="file" id="rec" accept="audio/*" capture hidden>
+    </footer>
+  </section>
+
+  <section class="page" id="page-activity">
+    <div class="card" style="max-width:1100px">
+      <h2 class="ch" tabindex="-1" data-focus>Everything ActOS did, step by step</h2>
+      <p class="help">Which brain decided (local on this computer, or cloud), every action it took on your computer, and every result. Nothing happens without showing up here.</p>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-settings">
+    <h2 class="sr" tabindex="-1" data-focus>Settings</h2>
+    <div class="settings">
+      <nav class="snav" id="snav" aria-label="Settings sections">
+        <button type="button" data-s="brain" class="on" aria-pressed="true">Brain</button><button type="button" data-s="memory" aria-pressed="false">Memory</button>
+        <button type="button" data-s="cloud" aria-pressed="false">Cloud brain</button><button type="button" data-s="email" aria-pressed="false">Email</button>
+        <button type="button" data-s="calendar" aria-pressed="false">Calendar</button><button type="button" data-s="voice" aria-pressed="false">Voice &amp; mic</button>
+        <button type="button" data-s="workers" aria-pressed="false">Workers</button><button type="button" data-s="approvals" aria-pressed="false">Approvals</button>
+        <button type="button" data-s="phone" aria-pressed="false">Phone</button><button type="button" data-s="report" aria-pressed="false">Report a problem</button>
+      </nav>
+      <div class="card" id="sbody"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-about"><h2 class="sr" tabindex="-1" data-focus>About ActOS</h2><div class="card" style="max-width:820px" id="about"></div></section>
+</div>
+
+<div class="pair" id="pair" hidden>
+  <div class="logo" aria-hidden="true" style="margin:0 auto 14px;width:56px;height:56px;font-size:26px">A</div>
+  <h2>Connect to ActOS</h2>
+  <p class="help">On your computer, open ActOS → Settings → Phone, and enter the 6-digit code shown there.</p>
+  <input id="pcode" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="6-digit pairing code" autocomplete="one-time-code">
+  <p><button type="button" class="btn primary" id="pbtn">Connect</button></p>
+  <p class="result bad" id="pres" role="alert"></p>
+</div>
+<div id="undobar" role="status"></div>
+<div id="sr" class="sr" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+if (location.hash.startsWith("#t=")) { sessionStorage.t = location.hash.slice(3); history.replaceState(null, "", "/"); }
+let TOKEN = (local ? sessionStorage.t : localStorage.actosToken) || "";
+let S = {}, seq = {c: -1, a: -1, k: ""}, speakOnPhone = localStorage.speak === "1";
+
+async function api(path, body) {
+  const r = await fetch(path, {method: body === undefined ? "GET" : "POST",
+    headers: {"X-ActOS-Token": TOKEN, "Content-Type": "application/json"},
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  if (r.status === 403) throw new Error(!local && path !== "/settings/theme" && COMPUTER_ONLY.some(p => path.startsWith(p)) ? "computer-only" : "forbidden");
+  return r.json();
+}
+// 4.2: a paired phone can talk to ActOS, but these belong to the computer
+const COMPUTER_ONLY = ["/cloud", "/settings", "/update", "/approvals", "/report", "/workers", "/restart", "/voice", "/open_url", "/mictest", "/brain", "/memory", "/phone"];
+const ONLY_COMPUTER = "Only on the computer.";
+if (!local) document.body.classList.add("isphone");
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])); }
+
+// ---------- pairing (phone)
+if (!TOKEN && !local) { $("app").hidden = true; $("pair").hidden = false;
+  if (localStorage.actosRepair) $("pres").textContent = "This phone has to be paired again (ActOS 4.2 asks phones to pair again, and a pairing ends after 30 days). Enter the new code from the computer."; }
+if (!TOKEN && local) { document.body.innerHTML = '<div class="pair"><h2>Open ActOS from your app list</h2><p class="help">This window needs to be opened by ActOS itself.</p></div>'; }
+$("pbtn").onclick = async () => {
+  const r = await fetch("/pair", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: $("pcode").value.trim()})});
+  const j = await r.json().catch(() => ({}));
+  if (j.ok) { localStorage.actosToken = j.token; localStorage.removeItem("actosRepair"); location.reload(); } else $("pres").textContent = "That code didn't work. Check the code on your computer (it changes every 10 minutes).";
+};
+
+// ---------- navigation
+// 4.2: "Tasks" is a phone-only tab: the home page with the task column instead of the conversation
+let curTab = "home";
+function goPage(tab, focus) {
+  const p = tab === "tasks" ? "home" : tab;
+  curTab = tab;
+  document.querySelectorAll("#tabs button").forEach(b => {
+    const on = b.dataset.page === tab; b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  $("main").classList.toggle("showside", tab === "tasks");
+  document.querySelectorAll(".page").forEach(s => { const on = s.id === "page-" + p; s.classList.toggle("on", on); s.style.display = on ? (p === "home" ? "contents" : "block") : "none"; });
+  if (p === "settings") showSetting(curSetting); if (p === "about") showAbout();
+  if (focus) focusPage();
+}
+function focusPage() {
+  const p = curTab === "tasks" ? "home" : curTab;
+  const t = p === "home" ? $("main") : document.querySelector(`#page-${p} [data-focus]`);
+  if (t) t.focus();
+}
+$("tabs").onclick = e => { const b = e.target.closest("button[data-page]"); if (b) goPage(b.dataset.page, true); };
+$("skip").onclick = e => { e.preventDefault(); focusPage(); };
+const phoneWidth = matchMedia("(max-width:860px)");
+phoneWidth.addEventListener?.("change", e => { if (!e.matches && curTab === "tasks") goPage("home"); });
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+// ---------- talking
+async function send(text) { if (!text.trim()) return; addLocal(text); await api("/input", {text}); }
+$("send").onclick = () => { send($("say").value); $("say").value = ""; };
+$("say").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
+$("next").onclick = () => send("what should I do next");
+$("listenbtn").onclick = () => api("/listening", {on: S.listening === false});
+// ---------- upload: the paperclip, or drop files anywhere on the window
+async function uploadFiles(files) {
+  for (const f of files) {
+    addLocal("Uploading " + f.name + "…");
+    const r = await fetch("/upload", {method: "POST", headers: {"X-ActOS-Token": TOKEN, "X-Filename": encodeURIComponent(f.name)}, body: f});
+    const j = await r.json().catch(() => ({}));
+    echo = echo.filter(t => t !== "Uploading " + f.name + "…");
+    if (!j.ok) addLocal(j.message || ("Couldn't upload " + f.name));
+  }
+}
+$("clip").onclick = () => $("pick").click();
+$("pick").onchange = e => { uploadFiles([...e.target.files]); e.target.value = ""; };
+document.addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("dropping"); });
+document.addEventListener("dragleave", e => { if (!e.relatedTarget) document.body.classList.remove("dropping"); });
+document.addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("dropping"); if (e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]); });
+let recorder = null;
+$("stopbtn").onclick = () => { api("/stop", {}); $("statusText").textContent = "Stopping…"; };
+$("talk").onclick = async () => {
+  if (local) {
+    if (S.mic && S.mic.ok) {
+      $("orb").className = "orb listening"; $("statusText").textContent = "Listening";   // at once, not after the next refresh
+      api("/listen", {});
+    } else api("/restart", {});
+    return;
+  }
+  if (window.isSecureContext && navigator.mediaDevices && window.MediaRecorder) {      // phone: record here, recognize on the computer
+    if (recorder) { recorder.stop(); return; }
+    const stream = await navigator.mediaDevices.getUserMedia({audio: {noiseSuppression: true, echoCancellation: true}});
+    const chunks = []; recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => { stream.getTracks().forEach(t => t.stop()); $("talk").classList.remove("rec"); recorder = null; syncTalk(); await upload(new Blob(chunks, {type: recorder?.mimeType || "audio/webm"})); };
+    recorder.start(); $("talk").classList.add("rec"); syncTalk();
+  } else $("rec").click();                                                           // plain http: the phone's own recorder
+};
+$("rec").onchange = e => { if (e.target.files[0]) upload(e.target.files[0]); };
+async function upload(blob) {
+  const r = await fetch("/audio", {method: "POST", headers: {"X-ActOS-Token": TOKEN}, body: blob});
+  const j = await r.json().catch(() => ({})); if (!j.ok) addLocal("(I couldn't understand the recording)");
+}
+let echo = [];
+function addLocal(text) { echo.push(text); renderChat(S.conversation || []); }
+
+// ---------- rendering
+const orbClass = {ready: "", listening: "listening", working: "working", speaking: "speaking", starting: "off"};
+const label = {ready: "Ready", listening: "Listening", working: "Working", speaking: "Speaking", starting: "Starting"};
+let themeTimer = null;
+function applyTheme(theme) {
+  const root = document.documentElement;
+  if (!reduceMotion.matches) {   // fade colours only while the theme changes, not on every update
+    root.classList.add("theming"); clearTimeout(themeTimer); themeTimer = setTimeout(() => root.classList.remove("theming"), 700);
+  }
+  root.dataset.theme = theme === "dark" ? "dark" : "light";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === "dark" ? "#0b1220" : "#f4f6fb";
+}
+// 4.1: Automatic (dark from 19:00, light from 07:00), then always light, then always dark
+const themeNames = {auto: "automatic (dark in the evening)", light: "always light", dark: "always dark"};
+const themeIcons = {auto: "◐", light: "☀", dark: "☾"};
+let themeMode = "auto";
+function showThemeMode(mode) {
+  themeMode = mode; $("themebtn").textContent = themeIcons[mode] || "◐"; $("themebtn").title = "Look: " + (themeNames[mode] || "");
+  $("themebtn").setAttribute("aria-label", $("themebtn").title);
+}
+// The talk button's name and pressed state follow what it does now
+function syncTalk() {
+  const t = $("talk"), noMic = local && !(S.mic || {}).ok, live = local && S.activity === "listening" && !S.focus_until;
+  t.classList.toggle("live", live && !noMic);
+  t.setAttribute("aria-pressed", String(!!recorder || (live && !noMic)));
+  const name = noMic ? "Search for microphones again" : recorder ? "Stop recording" : "Talk";
+  t.title = name; t.setAttribute("aria-label", name);
+}
+// Screen readers hear new ActOS messages and questions here (the chat itself is rebuilt on each change)
+let heard = null, srQueue = [];
+function announce(text) { if (text) srQueue.push(text); }
+function flushAnnounce() {
+  if (!srQueue.length) return;
+  const text = srQueue.join(" "); srQueue = [];
+  $("sr").textContent = ""; setTimeout(() => { $("sr").textContent = text; }, 50);
+}
+$("themebtn").onclick = async () => {
+  const next = {auto: "light", light: "dark", dark: "auto"}[themeMode] || "auto";
+  showThemeMode(next);
+  api("/settings/theme", {theme: next});   // remembered by ActOS, so the phone page and restarts match
+};
+function render(s) {
+  if (s.theme && s.theme !== document.documentElement.dataset.theme) applyTheme(s.theme);
+  if (s.theme_mode && s.theme_mode !== themeMode) showThemeMode(s.theme_mode);
+  S = s;
+  document.body.classList.remove("lost");
+  const act = s.focus_until ? "starting" : (s.activity || "ready");
+  let orb = "orb " + (orbClass[act] ?? "");
+  let status = s.focus_until ? "Quiet until " + s.focus_until : (label[act] || "Ready");
+  $("stopbtn").hidden = !(act === "working" || act === "speaking");
+  const netText = {no_wifi: "Offline · Wi-Fi dropped", no_dns: "Offline · name lookup failing", no_internet: "Offline · internet not answering"};
+  if (s.network && netText[s.network] && act !== "working" && act !== "speaking") status = netText[s.network];
+  $("brain").textContent = s.cloud ? "cloud brain" : "local brain"; $("brain").className = "brainbadge" + (s.cloud ? " cloud" : "");
+  const mic = s.mic || {}; $("micName").textContent = mic.ok ? (mic.name || "Microphone") : "No microphone";
+  $("meter").style.width = Math.min(100, (mic.level || 0) * 150) + "%";
+  $("talk").classList.toggle("off", local && !mic.ok); syncTalk();
+  $("listenbtn").textContent = s.listening === false ? "Start listening" : "Stop listening";
+  $("listenbtn").classList.toggle("primary", s.listening === false);
+  if (s.listening === false && !["working", "speaking", "starting"].includes(s.activity)) {
+    orb = "orb off"; status = "Not listening · microphone off";
+  }
+  $("orb").className = orb;
+  if ($("statusText").textContent !== status) $("statusText").textContent = status;   // set once, so screen readers hear it once
+  // question
+  $("ucard").hidden = !s.update;
+  if (s.update) {
+    $("utext").textContent = s.update.status || (s.update.version ? `ActOS version ${s.update.version} is ready to install.` : "");
+    $("ubtn").disabled = !!s.update.running;
+    $("ubtn").textContent = s.update.running ? "Installing…" : "Install now";
+    $("ubtn").style.display = s.update.version ? "" : "none";
+  }
+  $("qcard").hidden = !s.question;
+  const d = s.mode === "task" ? s.detail : null;
+  const qkey = JSON.stringify([s.question, s.mode, d]);
+  if (s.question && qkey !== seq.q) {
+    seq.q = qkey;
+    qtask = d ? d.id : null;
+    $("qtext").textContent = s.question;
+    $("qdetail").hidden = !d;
+    $("qdetail").innerHTML = d ? renderDetail(d) : "";
+    const opts = s.mode === "confirm" ? [["Yes", "yes", "primary"], ["No", "no"]] :
+      d && d.followup ? [["Yes, done", "done", "primary"], ["Not yet, later", "later"], ["Drop it", "drop it", "danger"]] :
+      [["Yes", "yes", "primary"], ["Later", "later"], ["Done", "done"], ["Not important", "not important"], ["Drop it", "drop it", "danger"]];
+    $("chips").innerHTML = opts.map(([l, w, c]) => `<button type="button" class="chip${c ? " " + c : ""}" data-w="${w}">${l}</button>`).join("");
+    announce("Question: " + s.question);
+  }
+  if (s.conversation_seq !== seq.c) {
+    seq.c = s.conversation_seq; renderChat(s.conversation || []);
+    const last = (s.conversation || []).filter(m => m.who === "actos").pop();
+    const text = last ? last.text : "";
+    if (heard !== null && text && text !== heard) announce(text);   // not the old ones on first load
+    heard = text;
+  }
+  if (s.activity_seq !== seq.a) { seq.a = s.activity_seq; renderActivity(s.activity_log || []); }
+  const k = JSON.stringify([s.tasks, s.today]);
+  if (k !== seq.k) { seq.k = k; renderSide(s); }
+  flushAnnounce();
+}
+let qtask = null;  // the task the question card is about: its buttons always answer for that task
+function renderDetail(d) {
+  const o = d.origin || {};
+  const origin = [o.label && `<b>${esc(o.label)}</b>`, o.from && "from " + esc(o.from), o.subject && "“" + esc(o.subject) + "”",
+                  o.file && esc(o.file), o.event && esc(o.event), o.date && esc(o.date)].filter(Boolean).join(" · ");
+  const links = (d.links || []).map(u => { let host = u; try { host = new URL(u).host; } catch {} return `<button data-url="${esc(u)}" title="${esc(u)}">Open link: ${esc(host)}</button>`; }).join("");
+  return `<div class="origin">${origin}</div>
+    ${d.excerpt ? `<div class="excerpt">${esc(d.excerpt)}</div>` : ""}
+    <div class="row2"><span>Why now:</span>${esc(d.why)}</div>
+    <div class="row2"><span>What happens:</span>${esc(d.plan)}</div>
+    ${d.can_open || links ? `<div class="links">${d.can_open ? `<button data-open="${d.id}">Open the ${o.file ? "letter" : "email"}</button>` : ""}${links}</div>` : ""}`;
+}
+$("qdetail").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.url) api("/open_url", {url: b.dataset.url});
+  if (b.dataset.open) api("/open_source", {task_id: +b.dataset.open});
+};
+$("chips").onclick = e => {
+  const w = e.target.dataset.w; if (!w) return;
+  if (qtask) { addLocal(w); api("/answer", {task_id: qtask, text: w}); } else send(w);
+};
+let lastSpoken = "";
+function renderChat(conv) {
+  const shown = new Set(conv.filter(m => m.who === "you").slice(-10).map(m => m.text));
+  echo = echo.filter(t => !shown.has(t));
+  const all = conv.concat(echo.map(t => ({who: "you", text: t, time: "now"})));
+  const el = $("chat");
+  el.innerHTML = all.length ? all.map(m => `<div class="msg ${m.who === "you" ? "you" : "actos"}">${esc(m.text)}<time>${esc(m.time || "")}</time></div>`).join("")
+    : `<div class="empty"><b>Hi, I'm ActOS.</b>Say “Okay Nova”, tap the microphone, or type below. Try “What should I do next?” or “What's the weather?”</div>`;
+  el.scrollTop = el.scrollHeight;
+  const last = conv.filter(m => m.who === "actos").pop();
+  if (!local && speakOnPhone && last && last.text !== lastSpoken && window.speechSynthesis) { lastSpoken = last.text; speechSynthesis.speak(new SpeechSynthesisUtterance(last.text)); }
+}
+function renderSide(s) {
+  $("today").innerHTML = (s.today || []).length ? s.today.map(e => `<div class="item${e.now ? " now" : ""}"><span class="when">${esc(e.time || "all day")}</span><span class="t">${esc(e.title)}</span>${e.now ? '<span class="tag nowtag">Now</span>' : ""}</div>`).join("")
+    : `<div class="help">${s.calendar ? "Nothing in your calendar." : "No calendar connected yet. Settings → Calendar."}</div>`;
+  const who = {actos: "ActOS does it", together: "ActOS prepares", user: "needs you"};
+  // 4.2: the row is a div; the title opens the task, the ticks are their own buttons (no buttons inside a button)
+  const card = t => `<div class="item${t.overdue ? " overdue" : ""}" data-id="${t.id}"><button type="button" class="itemmain"><span class="t">${groupBy === "all" ? `<span class="area ${t.area}">${t.area === "work" ? "Work" : "Personal"}</span>` : ""}${esc(t.title)}</span><span class="s">${t.back ? "back " + esc(t.back) + " · " : ""}${t.overdue ? "overdue · " : (t.due ? "due " + esc(t.due) + " · " : "")}${t.minutes} min</span></button><span class="tag">${who[t.who] || ""}</span><span class="ticks"><button type="button" class="tick yes" data-act="done" data-tid="${t.id}" title="Done" aria-label="Done: ${esc(t.title)}">✓</button><button type="button" class="tick no" data-act="drop" data-tid="${t.id}" title="Not needed" aria-label="Not needed: ${esc(t.title)}">✗</button></span></div>`;
+  // 3.9: every task, no limit, in two lists; what you put off with Later stays visible under Later
+  // 4.1: Work / Personal: show one, or both in groups. The order is ActOS's live ranking, so it changes as
+  // deadlines come closer; tasks glide to their new place.
+  const shown = (s.tasks || []).filter(t => groupBy === "all" || groupBy === "grouped" || t.area === groupBy);
+  const urgent = shown.filter(t => t.section !== "later"), later = shown.filter(t => t.section === "later");
+  const listOf = items => groupBy !== "grouped" ? items.map(card).join("")
+    : ["work", "personal"].map(a => { const g = items.filter(t => t.area === a);
+        return g.length ? `<div class="grouphead">${a === "work" ? "Work" : "Personal"} · ${g.length}</div>` + g.map(card).join("") : ""; }).join("");
+  $("urgent-head").textContent = `Urgent · ${urgent.length}`;
+  $("later-head").textContent = `Later · ${later.length}`;
+  // 5.0: Later in groups (past due, events over, no action needed, put off, due later, no deadline); each group
+  // can be cleared at once: tap Clear, then tap again to confirm; Undo brings the whole group back.
+  const LATER_GROUPS = [["past", "Past due"], ["events", "Events over"], ["noaction", "No action needed"], ["putoff", "Put off"], ["dated", "Due later"], ["nodate", "No deadline"]];
+  const laterGroups = items => LATER_GROUPS.map(([k, label]) => { const g = items.filter(t => (t.group || "nodate") === k);
+      return g.length ? `<div class="grouphead laterhead"><span>${label} · ${g.length}</span><button type="button" class="chip clearg" data-clear="${k}" aria-label="Clear the group ${label}, ${g.length} tasks">Clear</button></div>` + g.map(card).join("") : ""; }).join("");
+  glide(["later", "tasks"], () => {
+    $("later").innerHTML = later.length ? laterGroups(later)
+      : `<div class="help">Nothing for later. Say “add … to my list”, or press Later on a task.</div>`;
+    $("tasks").innerHTML = urgent.length ? listOf(urgent)
+      : `<div class="help">Nothing urgent right now.</div>`;
+  });
+  const counts = {all: (s.tasks || []).length, work: (s.tasks || []).filter(t => t.area === "work").length};
+  counts.personal = counts.all - counts.work;
+  $("groupchips").innerHTML = [["all", `All ${counts.all}`], ["grouped", "Grouped"], ["work", `Work ${counts.work}`], ["personal", `Personal ${counts.personal}`]]
+    .map(([k, l]) => `<button type="button" data-g="${k}" class="${groupBy === k ? "on" : ""}" aria-pressed="${groupBy === k}">${l}</button>`).join("");
+}
+let groupBy = localStorage.getItem("actos-group") || "grouped";
+function glide(ids, change) {   // FLIP: remember where each task was, change the list, then slide from old to new
+  if (reduceMotion.matches) { change(); return; }
+  const before = {};
+  ids.forEach(id => $(id).querySelectorAll(".item[data-id]").forEach(el => before[el.dataset.id] = el.getBoundingClientRect().top));
+  change();
+  ids.forEach(id => $(id).querySelectorAll(".item[data-id]").forEach(el => {
+    const old = before[el.dataset.id];
+    if (old === undefined) { el.classList.add("enter"); return; }
+    const dy = old - el.getBoundingClientRect().top;
+    if (!dy) return;
+    el.animate([{transform: `translateY(${dy}px)`}, {transform: "none"}], {duration: 450, easing: "cubic-bezier(.2,.8,.2,1)"});
+  }));
+}
+$("tasks").onclick = async e => {
+  const tick = e.target.closest("[data-act]");
+  if (tick) {   // ✓ done or ✗ not needed, right in the list, with a few seconds to undo
+    e.stopPropagation();
+    const id = +tick.dataset.tid, act = tick.dataset.act;
+    tick.closest(".item").style.opacity = "0.35";
+    const r = await api("/task", {id, action: act});
+    showUndo((act === "done" ? "Done: " : "Dropped: ") + (r.message || ""), id);
+    return;
+  }
+  const b = e.target.closest("[data-id]"); if (b) api("/offer", {task_id: +b.dataset.id});
+};
+$("later").onclick = async e => {
+  const c = e.target.closest("[data-clear]");
+  if (!c) return $("tasks").onclick(e);
+  e.stopPropagation();
+  if (!c.classList.contains("sure")) {   // first tap asks, second tap clears
+    c.classList.add("sure"); c.textContent = "Tap again to clear";
+    setTimeout(() => { c.classList.remove("sure"); c.textContent = "Clear"; }, 4000);
+    return;
+  }
+  const r = await api("/tasks/clear_group", {group: c.dataset.clear});
+  showGroupUndo(r.message || "Cleared.");
+};
+function showGroupUndo(text) {
+  showUndo(text, 0);
+  $("undobtn").onclick = async () => { await api("/tasks/undo_clear", {}); hideUndo(); };
+}
+$("groupchips").onclick = e => {
+  const g = e.target.closest("[data-g]"); if (!g) return;
+  groupBy = g.dataset.g; localStorage.setItem("actos-group", groupBy); renderSide(S);
+};   // 3.9: the same ticks and taps in the Later list
+let undoTimer = null;
+function showUndo(text, id) {
+  let bar = $("undobar");
+  if (!bar) { bar = document.createElement("div"); bar.id = "undobar"; bar.setAttribute("role", "status"); document.body.appendChild(bar); }
+  bar.innerHTML = `<span>${esc(text)}</span><button type="button" class="chip" id="undobtn">Undo</button>`;
+  bar.classList.add("show");
+  $("undobtn").onclick = async () => { await api("/task", {id, action: "undo"}); hideUndo(); };
+  armUndo();
+}
+function hideUndo() { const bar = $("undobar"); if (bar) bar.classList.remove("show"); }
+function armUndo() { clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 6000); }
+// the undo timer waits while the pointer or keyboard focus is on the bar
+if ($("undobar")) {
+  const bar = $("undobar"), hold = () => clearTimeout(undoTimer), resume = () => { if (bar.classList.contains("show")) armUndo(); };
+  bar.addEventListener("mouseenter", hold); bar.addEventListener("focusin", hold);
+  bar.addEventListener("mouseleave", resume); bar.addEventListener("focusout", resume);
+}
+function stepRow(a) { return `<div class="step"><time>${esc(a.time)}</time><span class="k ${esc(a.kind.split(" ")[0])}">${esc(a.kind)}</span><span>${esc(a.text)}</span></div>`; }
+function renderActivity(log) {
+  $("timeline").innerHTML = log.length ? log.slice().reverse().map(stepRow).join("") : `<p class="help">Nothing yet.</p>`;
+  $("mini").innerHTML = log.length ? log.slice(-6).reverse().map(stepRow).join("") : `<p class="help">Every step ActOS takes appears here.</p>`;
+}
+
+// ---------- settings
+let curSetting = local ? "brain" : "phone";
+$("snav").onclick = e => { const k = e.target.dataset.s; if (k) showSetting(k); };
+function result(id, ok, msg) { const el = $(id); el.setAttribute("role", ok ? "status" : "alert"); el.className = "result " + (ok ? "ok" : "bad"); el.textContent = msg; }
+async function showSetting(k) {
+  curSetting = k; document.querySelectorAll("#snav button").forEach(b => { b.classList.toggle("on", b.dataset.s === k); b.setAttribute("aria-pressed", String(b.dataset.s === k)); });
+  const b = $("sbody"); b.innerHTML = `<p class="help">Loading…</p>`;
+  try { await loadSetting(k, b); }
+  catch (e) {
+    if (curSetting !== k) return;
+    if (e.message === "computer-only") { b.innerHTML = `<p class="help">${ONLY_COMPUTER}</p>`; return; }
+    b.innerHTML = `<p class="result bad" role="alert">This page could not load. Check that ActOS is running.</p><button type="button" class="btn" id="sretry">Try again</button>`;
+    $("sretry").onclick = () => showSetting(k);
+    return;
+  }
+  b.querySelectorAll(".result[id]").forEach(el => { if (!el.hasAttribute("role")) el.setAttribute("role", "status"); });   // results are read out when they change
+}
+async function loadSetting(k, b) {
+  if (k === "workers") {
+    const st = await api("/state");
+    const ws = st.workers || [];
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Workers</h2>
+      <p class="help">Small agents ActOS creates for one job each. Ask ActOS, for example “create a worker that checks my email every hour”,
+      or type the goal here. ActOS proposes it and asks you once; then it runs on its own with only its own tools.</p>
+      <div class="row"><input id="wgoal" placeholder="What should the worker do, and how often?" aria-label="What should the worker do, and how often?"><button class="btn primary" id="wcreate">Create</button></div>
+      <p class="result" id="wres"></p>
+      <div class="list">${ws.length ? ws.map(w => `<div class="item"><span style="flex:1"><b>${esc(w.name)}</b> <span class="tag">${esc(w.status)}</span><br>
+        <span class="help">${esc(w.summary)}</span>${w.last_run ? `<br><span class="help">Last run ${esc(w.last_run)}: ${esc(w.last_result.slice(0, 160))}</span>` : ""}</span>
+        ${w.status === "done" ? '<span class="tag">finished</span>' : `${w.status === "active" ? `<button class="btn" data-wa="pause" data-wid="${w.id}">Pause</button>` : `<button class="btn" data-wa="resume" data-wid="${w.id}">Resume</button>`}
+        <button class="btn" data-wa="stop" data-wid="${w.id}">Stop</button>`}</div>`).join("") : '<p class="help">No workers yet.</p>'}</div>
+      ${ws.length ? '<div class="row"><button class="btn" id="wclean">Clean up finished</button><button class="btn" id="wstopall">Stop all workers</button></div>' : ""}</div>`;
+    $("wcreate").onclick = async () => { const g = $("wgoal").value.trim(); if (!g) return;
+      await api("/input", {text: "Create a worker: " + g}); result("wres", true, "ActOS is designing it; it will ask you once in the conversation."); };
+    b.querySelectorAll("[data-wa]").forEach(btn => btn.onclick = async () => {
+      await api("/workers/action", {id: +btn.dataset.wid, action: btn.dataset.wa}); showSetting("workers"); });
+    if ($("wclean")) $("wclean").onclick = async () => { await api("/workers/action", {action: "clean"}); showSetting("workers"); };
+    if ($("wstopall")) $("wstopall").onclick = async () => { await api("/workers/action", {action: "stop_all"}); showSetting("workers"); };
+  }
+  if (k === "approvals") {
+    const a = await api("/approvals");
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Approvals</h2>
+      <p class="help">When you say yes to a kind of action once, ActOS remembers it and doesn't ask again. Shutting down or restarting
+      is always asked, and steps suggested by an email or web page are asked once per task. Take any of these back here.</p>
+      <div class="list">${a.trusted.length ? a.trusted.map(x => `<div class="item"><span style="flex:1"><b>${esc(x.what)}</b> <span class="tag">${esc(x.tool)}</span></span>
+        <button class="btn" data-rv="${esc(x.tool)}">Ask me again</button></div>`).join("") : '<p class="help">Nothing approved yet.</p>'}</div></div>`;
+    b.querySelectorAll("[data-rv]").forEach(btn => btn.onclick = async () => { await api("/approvals/revoke", {tool: btn.dataset.rv}); showSetting("approvals"); });
+  }
+  if (k === "brain") {
+    const c = await api("/brain");
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Brain</h2>
+      <p class="help">The brain on this computer, and when ActOS may use the cloud brain. Working memory now: <b>${c.working_memory} tokens</b>
+      (how much of the conversation and results it can keep in mind at once).</p>
+      <div class="stack" role="group" aria-label="Brain on this computer">${c.choices.some(x => x.model === c.current || x.model === c.large) ? "" : `<label class="guide" style="display:flex;gap:12px;cursor:pointer"><input type="radio" name="bm" value="${esc(c.current)}" checked style="width:auto;margin-top:4px"><span><b>In use now</b> <span class="tag">${esc(c.current)}</span></span></label>`}
+      ${c.choices.map(x => `<label class="guide" style="display:flex;gap:12px;align-items:flex-start;cursor:pointer">
+        <input type="radio" name="bm" value="${x.model}" ${(c.current === x.model || c.large === x.model) ? "checked" : ""} style="width:auto;margin-top:4px">
+        <span><b>${esc(x.name)}</b> <span class="tag">${esc(x.model)}</span> ${x.installed ? '<span class="tag">installed</span>' : '<span class="tag">downloads first</span>'}<br>
+        <span class="help">${esc(x.about)}</span></span></label>`).join("")}</div>
+      <div class="guide"><b>Fast brain:</b> ${esc(c.current)}<br><b>Large brain:</b> ${esc(c.large || "none yet")}
+        <p class="help" style="margin:6px 0 0">Choosing a large brain above makes it the large brain; choosing a small one makes it the fast brain. Both share the same conversation and memory.</p></div>
+      <label for="bmix">Which brain for which task</label>
+      <select id="bmix">${Object.entries(c.mixes || {}).map(([k2, v]) => `<option value="${k2}" ${c.mix === k2 ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <label for="bmode">When to use the cloud brain</label>
+      <select id="bmode">${Object.entries(c.modes).map(([k2, v]) => `<option value="${k2}" ${c.mode === k2 ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <div class="row"><button class="btn primary" id="bsave">Save</button><button class="btn" id="bclean">Remove the other brains</button></div>
+      <p class="help">Removing keeps the brain in use and the small memory model; the others can be downloaded again any time.</p>
+      <p class="result" id="bres"></p></div>`;
+    $("bclean").onclick = async () => { const r = await api("/settings/clean_models", {}); result("bres", r.ok, r.message); };
+    $("bsave").onclick = async () => { const r = await api("/settings/brain", {model: document.querySelector("[name=bm]:checked")?.value, mode: $("bmode").value, mix: $("bmix").value}); result("bres", r.ok, r.message); };
+  }
+  if (k === "memory") {
+    const m = await api("/memory");
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Memory</h2>
+      <p class="help">What ActOS remembers about you. It learns these in quiet moments from what you tell it, and uses the ones that fit each request. Everything stays on this computer.</p>
+      ${m.summary ? `<div class="guide"><b>Earlier in your conversation</b><p class="help" style="margin:6px 0 0">${esc(m.summary)}</p></div>` : ""}
+      <div class="list">${m.facts.length ? m.facts.slice().reverse().map(f => `<div class="item"><span style="flex:1">${esc(f)}</span><button class="btn" data-f="${esc(f)}">Forget</button></div>`).join("")
+        : '<p class="help">Nothing yet. Tell ActOS about yourself, or say “remember that…”.</p>'}</div><p class="result" id="mres"></p></div>`;
+    b.querySelectorAll("[data-f]").forEach(btn => btn.onclick = async () => { const r = await api("/settings/forget", {fact: btn.dataset.f}); result("mres", r.ok, r.message); showSetting("memory"); });
+  }
+  if (k === "cloud") {
+    const c = await api("/cloud");
+    const keys = c.keys || {}, first = c.first || "gemini";
+    const prov = [["gemini", "Google Gemini", "free with a Google account", "https://aistudio.google.com/apikey"],
+                  ["groq", "Groq", "free, open models, most requests per day", "https://console.groq.com/keys"],
+                  ["openrouter", "OpenRouter", "free backup, email sign-up", "https://openrouter.ai/keys"],
+                  ["claude", "Claude (Anthropic)", "paid per use, strongest for long tasks", "https://platform.claude.com/settings/keys"]];
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Cloud brain</h2>
+      <p class="help">Used for big multi-step tasks and when the brain on this computer gets stuck. One key is enough; more keys are backups.</p>
+      <div class="row" role="group" aria-label="When to use the cloud brain">${["auto:Use when needed", "ask:Ask me first", "off:Never"].map(o => { const [v, l] = o.split(":"); return `<label class="chip"><input type="radio" name="mode" value="${v}" ${c.mode === v ? "checked" : ""} style="width:auto;margin-right:6px">${l}</label>`; }).join("")}</div>
+      ${prov.map(([n, t, d, url]) => `<label for="k_${n}">${t} <span class="help">· ${d}</span></label>
+        <div class="row"><input id="k_${n}" type="password" autocomplete="off" placeholder="${keys[n] ? "Saved: " + esc(keys[n]) : "Paste key"}" style="flex:1;min-width:220px">
+        <button type="button" class="btn" onclick="openUrl('${url}')" aria-label="Get a ${t} key">Get a key</button>
+        <label class="tag"><input type="radio" name="first" value="${n}" ${first === n ? "checked" : ""} style="width:auto" aria-label="Use ${t} first"> use first</label></div>`).join("")}
+      <div class="row"><button class="btn primary" id="csave">Save and test</button></div><pre class="result" id="cres" style="white-space:pre-wrap"></pre></div>`;
+    $("csave").onclick = async () => {
+      const body = {mode: document.querySelector("[name=mode]:checked")?.value, first: document.querySelector("[name=first]:checked")?.value};
+      prov.forEach(([n]) => { const v = $("k_" + n).value.trim(); if (v) body[n + "_key"] = v; });
+      $("cres").textContent = "Testing…"; await api("/cloud", body); const t = await api("/cloud_test", {});
+      result("cres", !/not working/.test(t.result) || /works/.test(t.result), t.result);
+    };
+  }
+  if (k === "email") {
+    const c = await api("/settings");
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Email</h2>
+      <p class="help">ActOS reads new emails, turns requests into tasks, and can save reply drafts. It never sends, deletes or marks anything as read.</p>
+      <p class="result ${c.email_saved ? "ok" : ""}">${c.email_saved ? "Connected: " + esc(c.email_address) : "Not connected"}</p>
+      <label for="eaddr">Email address</label><input id="eaddr" inputmode="email" autocomplete="email" value="${esc(c.email_address || "")}" placeholder="you@gmail.com">
+      <label for="epass">App password</label><input id="epass" type="password" autocomplete="off" placeholder="${c.email_saved ? "leave empty to keep the saved one" : "16 letters from Google, or your provider's password"}">
+      <div class="guide"><b>Gmail in 3 steps</b><ol><li>Tap the button and sign in to Google.</li><li>Name it “ActOS” and tap Create.</li><li>Copy the 16 letters into the field above.</li></ol>
+      <button class="btn" onclick="openUrl('https://myaccount.google.com/apppasswords')">Open Google app passwords</button>
+      <p class="help">GMX, web.de: allow IMAP in your web mail settings, then use your normal password. Outlook, Hotmail and Microsoft 365: add them under Other accounts below.</p></div>
+      <div class="row"><button class="btn primary" id="esave">Connect and test</button><button class="btn" id="eoff">Disconnect</button></div><p class="result" id="eres"></p>
+      <h3 style="margin:14px 0 0">Which emails become tasks</h3>
+      <p class="help">Only emails where you have to act: a bill to pay, something to sign, a person waiting for your answer, an official deadline. Events stay in your calendar. Newsletters and notices are counted once in the morning briefing.</p>
+      <label class="chip"><input type="checkbox" id="ecloud" ${c.mail_sort_cloud ? "checked" : ""} style="width:auto;margin-right:6px"> Sort emails with the cloud brain</label>
+      <p class="help">Faster and a little more accurate. Each new email is sent to your cloud brain (${c.cloud_ready ? "set up" : "not set up yet: add a key under Cloud brain"}). Emails about your confidential projects (ACT_CONFIDENTIAL_WORDS) never leave this laptop. If the cloud is not reachable, the brain on this laptop sorts.</p><p class="result" id="ecres"></p>
+      <div id="others"></div></div>`;
+    $("esave").onclick = async () => { $("eres").textContent = "Testing…"; const r = await api("/settings/email", {address: $("eaddr").value, password: $("epass").value}); result("eres", r.ok, r.message); };
+    $("eoff").onclick = async () => { const r = await api("/settings/email", {disconnect: true}); result("eres", r.ok, r.message); };
+    $("ecloud").onchange = async () => { const r = await api("/settings/mail_sort", {cloud: $("ecloud").checked}); result("ecres", r.ok, r.message); };
+    showOtherAccounts(c);
+  }
+  if (k === "calendar") {
+    const c = await api("/settings");
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Calendar</h2>
+      <p class="help">ActOS reads your appointments (never changes them), plans tasks around them and reminds you before they start.</p>
+      <label for="curls">Private calendar links, one per line</label><textarea id="curls" rows="4">${esc((c.calendar_urls || []).join("\n"))}</textarea>
+      <div class="guide"><b>Google Calendar in 3 steps</b><ol><li>Tap the button.</li><li>On the left, click your calendar's name, then scroll to “Integrate calendar”.</li><li>Copy the “Secret address in iCal format” into the box above.</li></ol>
+      <button class="btn" onclick="openUrl('https://calendar.google.com/calendar/r/settings')">Open Google Calendar settings</button>
+      <p class="help">Outlook: Settings → Calendar → Shared calendars → Publish a calendar → ICS link.</p></div>
+      <div class="row"><button class="btn primary" id="csave2">Connect and test</button></div><p class="result" id="calres"></p></div>`;
+    $("csave2").onclick = async () => { $("calres").textContent = "Testing…"; const r = await api("/settings/calendar", {urls: $("curls").value.split(/\s+/).filter(Boolean)}); result("calres", r.ok, r.message); };
+  }
+  if (k === "voice") {
+    const c = await api("/settings");
+    const lvl = Math.max(1, Math.min(10, Math.round(1 + (0.7 - (c.wake_threshold || 0.5)) / 0.5 * 9)));
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Voice &amp; microphone</h2>
+      <p class="help">Microphone in use: <b>${esc(c.microphone)}</b></p>
+      <div class="row"><button class="btn" onclick="api('/restart',{})">Search for microphones again</button>
+        <button class="btn" id="mictest">Test the microphone</button></div>
+      <p class="help" id="micres">${c.mic_test ? esc(c.mic_test.summary) : "The test records 6 seconds, says if your voice is too quiet, distorted or breaking up, and shows what it understood."}</p>
+      <div class="flabel" id="lmode-label">How ActOS listens</div><div class="row" role="group" aria-labelledby="lmode-label">${Object.entries(c.listen_modes || {}).map(([v, l]) => `<label class="chip"><input type="radio" name="lmode" value="${v}" ${(c.listen_mode || "wake") === v ? "checked" : ""} style="width:auto;margin-right:6px">${esc(l)}</label>`).join("")}</div>
+      <p class="help">${c.voiceprint ? "ActOS knows your voice: requests from the TV or other people are ignored." : "ActOS doesn't know your voice yet. Learn it first, then it ignores the TV and other people."}</p>
+      <div class="row"><button class="btn" id="enroll">${c.voiceprint ? "Learn my voice again" : "Learn my voice"}</button>${c.voiceprint ? '<button class="btn" id="vforget">Forget my voice</button>' : ""}</div>
+      <p class="result" id="enrollres"></p>
+      <label for="slang">Language you speak to ActOS in</label><select id="slang">${Object.entries(c.speech_languages || {}).map(([k2, v]) => `<option value="${k2}" ${c.speech_language === k2 ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <label for="wphrase">Wake phrase (two or three words; “Okay Nova” was recognized best in tests)</label><input id="wphrase" value="${esc(c.wake_phrase || "okay nova")}">
+      <label for="wake">How easily the wake phrase is recognized: <span id="lvl">${lvl}</span> / 10</label>
+      <input type="range" id="wake" min="1" max="10" value="${lvl}" aria-valuetext="${lvl} of 10" oninput="$('lvl').textContent=this.value;this.setAttribute('aria-valuetext',this.value+' of 10')" style="padding:0">
+      <label for="voice">Voice</label><select id="voice">${Object.entries(c.voices || {}).map(([k2, v]) => `<option value="${k2}" ${c.voice === k2 ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>
+      <div class="flabel" id="talk-label">Answers</div><div class="row" role="group" aria-labelledby="talk-label">${[["short", "Short, just the result"], ["normal", "Detailed, with explanations"]].map(([v, l]) => `<label class="chip"><input type="radio" name="talk" value="${v}" ${c.talk === v ? "checked" : ""} style="width:auto;margin-right:6px">${l}</label>`).join("")}</div>
+      <div class="row"><button class="btn primary" id="vsave">Save</button></div><p class="result" id="vres"></p></div>`;
+    $("vsave").onclick = async () => { const r = await api("/settings/voice", {wake_threshold: +(0.7 - ($("wake").value - 1) / 9 * 0.5).toFixed(3), voice: $("voice").value, talk: document.querySelector("[name=talk]:checked")?.value, speech_language: $("slang").value, listen_mode: document.querySelector("[name=lmode]:checked")?.value, wake_phrase: $("wphrase").value}); result("vres", r.ok, r.message); };
+    $("enroll").onclick = async () => { const r = await api("/voice/enroll", {}); $("enrollres").textContent = r.message; };
+    if ($("vforget")) $("vforget").onclick = async () => { const r = await api("/voice/forget", {}); $("enrollres").textContent = r.message; };
+    $("mictest").onclick = async () => { const r = await api("/mictest", {}); $("micres").textContent = r.message; };
+  }
+  if (k === "phone") {
+    let p = {};
+    try { p = await api("/phone"); } catch { b.innerHTML = `<p class="help">${ONLY_COMPUTER}</p>`; return; }
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Phone</h2>
+      <p class="help">Talk to ActOS and check your tasks from your phone while the brain keeps running on this computer. At home on the same Wi-Fi, or anywhere through Tailscale.</p>
+      <div class="row"><button class="btn ${p.enabled ? "" : "primary"}" id="ptoggle">${p.enabled ? "Switch phone access off" : "Switch phone access on"}</button>
+      ${p.enabled ? `<span class="tag">${p.paired} phone${p.paired === 1 ? "" : "s"} paired</span>` : ""}</div>
+      ${p.enabled ? `<div class="guide"><b>On your phone</b><ol><li>Open <b>${esc(p.url)}</b> in the browser (or scan the code).</li><li>Enter this code: <div class="code">${esc(p.code)}</div><span class="help">changes after use or after ${p.code_minutes} minutes</span></li><li>Tip: add the page to your home screen, so it opens like an app.</li></ol>
+      <img class="qr" alt="QR code with the phone address" width="200" height="200" src="/phone/qr.svg?t=${encodeURIComponent(TOKEN)}&r=${Date.now()}"></div>` : ""}
+      ${p.enabled ? `<div class="guide"><b>Away from home</b>${p.tailscale ? `<ol><li>Install the free Tailscale app on your phone and sign in with the same account as this computer. Leave it switched on.</li><li>Open <b>${esc(p.anywhere)}</b> on the phone (or scan the code). A phone that is already paired works there too after entering the code once.</li></ol>
+      <img class="qr" alt="QR code with the address for away from home" width="200" height="200" src="/phone/qr.svg?w=anywhere&t=${encodeURIComponent(TOKEN)}&r=${Date.now()}">
+      ${p.https ? "" : `<p class="help">Speaking into the phone works best with a secure (https) address: switch on HTTPS once in the Tailscale admin page (DNS, HTTPS certificates), then switch phone access off and on again.</p>`}`
+      : `<p class="help">To reach ActOS from anywhere, install Tailscale on this computer and sign in (free; private, nothing is open to the internet). Then switch phone access off and on again.</p>`}</div>` : ""}
+      <p class="help">Switching off unpairs every phone.</p>
+      <div id="ghbox"></div></div>`;
+    $("ptoggle").onclick = async () => { await api("/phone", {enabled: !p.enabled}); showSetting("phone"); };
+    showGithubPhone();
+  }
+  if (k === "report") {
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Report a problem</h2>
+      <p class="help">Creates one file in Downloads with everything needed to find a problem: microphone, brains, email, calendar, internet and recent errors. Passwords and keys are left out. Attach it in your chat with Claude.</p>
+      <div class="row"><button class="btn primary" id="rbtn">Create report</button></div><p class="result" id="rres"></p></div>`;
+    $("rbtn").onclick = async () => { $("rres").textContent = "Creating…"; const r = await api("/report", {}); result("rres", r.ok, r.ok ? "Saved: " + r.message : r.message); };
+  }
+}
+// 5.4: more mailboxes: Gmail, GMX, web.de ... with a password; Outlook, Hotmail, Live and Microsoft 365 with Microsoft sign-in
+let acctTimer = 0;
+async function drawAccounts(c) {
+  const el = $("acctlist"); if (!el) return;
+  c = c || await api("/settings");
+  el.innerHTML = (c.mail_accounts || []).map(a => {
+    const s = a.signin || {}, waiting = s.status === "waiting";
+    const state = a.error ? `<span class="result bad">${esc(a.error)}</span>`
+      : a.signed_in ? `<span class="tag">Connected</span>` : waiting ? `<span class="tag">Waiting for the sign-in</span>`
+      : `<span class="tag">Not signed in</span>`;
+    return `<div class="acct"><div class="row" style="align-items:center"><b style="flex:1;overflow-wrap:anywhere">${esc(a.address)}</b>${state}</div>
+      ${waiting ? `<div class="guide"><ol><li><button class="btn" data-open="${esc(s.url)}">Open ${esc(s.url.replace(/^https?:\/\//, ""))}</button></li>
+        <li>Type this code: <div class="code">${esc(s.code)}</div></li><li>Sign in with <b>${esc(a.address)}</b> and allow ActOS to read mail.</li></ol></div>`
+        : s.status && s.status !== "done" ? `<p class="help">${esc(s.message)}</p>` : ""}
+      <div class="row">${a.kind === "outlook" && !a.signed_in && !waiting ? `<button class="btn" data-signin="${esc(a.address)}">Sign in with Microsoft</button>` : ""}
+      <button class="btn" data-remove="${esc(a.address)}">Remove</button></div></div>`;
+  }).join("");
+  el.querySelectorAll("[data-open]").forEach(b => b.onclick = e => { e.preventDefault(); openUrl(b.dataset.open); });
+  el.querySelectorAll("[data-remove]").forEach(b => b.onclick = async () => {
+    if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to remove"; return; }
+    const r = await api("/settings/mail_account_remove", {address: b.dataset.remove}); result("ares", r.ok, r.message); drawAccounts(); });
+  el.querySelectorAll("[data-signin]").forEach(b => b.onclick = async () => {
+    const r = await api("/settings/mail_account_signin", {address: b.dataset.signin}); if (!r.ok) result("ares", false, r.message); drawAccounts(); });
+  // while a Microsoft sign-in waits, look again every 3 seconds (only the list, so typing elsewhere is kept)
+  clearTimeout(acctTimer);
+  if ((c.mail_accounts || []).some(a => (a.signin || {}).status === "waiting"))
+    acctTimer = setTimeout(() => { if ($("acctlist")) drawAccounts(); }, 3000);
+}
+async function showOtherAccounts(c, msg, ok) {
+  const box = $("others"); if (!box) return;
+  c = c || await api("/settings");
+  const isMs = a => /@(outlook|hotmail|live|msn|passport)\./i.test(a);
+  box.innerHTML = `<h3 style="margin:18px 0 0">Other accounts</h3>
+    <p class="help">ActOS reads every account in the same way and saves reply drafts in the account the email came to.</p>
+    <div id="acctlist"></div>
+    <label for="aaddr">Add an email address</label><input id="aaddr" inputmode="email" autocomplete="off" placeholder="you@outlook.com, you@company.com or you@gmx.de">
+    <label class="chip"><input type="checkbox" id="ams" style="width:auto;margin-right:6px"> Microsoft account (Outlook, Hotmail, Live or Microsoft 365)</label>
+    <div id="apassbox"><label for="apass">App password</label><input id="apass" type="password" autocomplete="off" placeholder="the account's app password or password"></div>
+    <div class="row"><button class="btn primary" id="aadd">Add account</button></div><p class="result" id="ares"></p>
+    <div class="guide" id="msguide"><b>Microsoft sign-in: a one-time app ID</b>
+      <p class="help">Microsoft lets mail programs sign in only with an app ID. You make it once (free), then every Microsoft account signs in with a short code. ${c.ms_app_id_saved ? "<b>An app ID is saved.</b>" : ""}</p>
+      <ol><li>Create a free Azure account with your Microsoft account if you don't have one: <a href="#" data-open="https://azure.microsoft.com/free">azure.microsoft.com/free</a>.</li>
+      <li><a href="#" data-open="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">Open App registrations</a>, then “New registration”. Name: ActOS. Supported account types: “Any Entra ID tenant and personal Microsoft accounts”. Leave Redirect URI empty. Register.</li>
+      <li>In the new app: Authentication, “Allow public client flows”: Yes. Save.</li>
+      <li>API permissions, Add a permission, “APIs my organization uses”, search “Office 365 Exchange Online”, Delegated, tick <b>IMAP.AccessAsUser.All</b>. Add.</li>
+      <li>Overview: copy the “Application (client) ID” here:</li></ol>
+      <div class="row"><input id="msid" autocomplete="off" placeholder="1a2b3c4d-…" style="flex:1;min-width:220px"><button class="btn" id="msidsave">Save app ID</button></div><p class="result" id="msres"></p>
+      <p class="help">In Outlook.com also check Settings, Mail, Forwarding and IMAP: “Let devices and apps use IMAP” must be on.</p></div>`;
+  if (msg) result("ares", ok, msg);
+  const syncKind = () => { const ms = $("ams").checked; $("apassbox").hidden = ms; };
+  $("aaddr").oninput = () => { if (isMs($("aaddr").value)) $("ams").checked = true; syncKind(); };
+  $("ams").onchange = syncKind; syncKind();
+  $("msguide").querySelectorAll("[data-open]").forEach(el => el.onclick = e => { e.preventDefault(); openUrl(el.dataset.open); });
+  drawAccounts(c);
+  $("aadd").onclick = async () => {
+    $("aadd").disabled = true; result("ares", true, "Checking…");
+    const r = await api("/settings/mail_account_add", {address: $("aaddr").value, password: $("apass").value, kind: $("ams").checked ? "outlook" : "imap"})
+      .catch(() => ({ok: false, message: "ActOS didn't answer."}));
+    $("aadd").disabled = false;
+    if (r.ok) { $("aaddr").value = $("apass").value = ""; result("ares", true, r.code ? "Now sign in with Microsoft: follow the steps at the account above." : r.message); drawAccounts(); }
+    else result("ares", false, r.message);
+  };
+  $("msidsave").onclick = async () => { const r = await api("/settings/ms_client_id", {client_id: $("msid").value}); result("msres", r.ok, r.message); };
+}
+
+// 5.3: tasks on the phone from anywhere through the user's own GitHub (no app, no Tailscale)
+async function showGithubPhone(msg, ok) {
+  const box = $("ghbox"); if (!box) return;
+  let g; try { g = await api("/ghphone"); } catch { return; }
+  const L = g.links || {}, link = (key, text) => `<a href="#" data-ghlink="${esc(L[key])}">${text}</a>`;
+  box.innerHTML = `<div class="guide"><b>Anywhere through GitHub (no app needed)</b>
+    <p class="help">Your tasks on the phone from anywhere, and a chat to add or tick off tasks. They go through your own free GitHub account, locked with a key only your phone and this computer have: GitHub sees only scrambled text. From the phone ActOS only adds, ticks off or answers about tasks; it never runs anything on this computer.</p>
+    ${g.on ? `<p>Connected as <b>${esc(g.owner)}</b>${g.synced ? ` · last sync ${esc(g.synced)}` : ""}</p>
+      ${g.error ? `<p class="result bad" role="alert">${esc(g.error)}</p>` : ""}
+      ${g.pages_note ? `<p class="help">One step left on GitHub: ${link("pages", "open the page settings")}, choose the branch under “Build and deployment” and press Save.</p>` : ""}
+      <ol><li>Scan this code with your phone's camera. It holds the key: don't share it or take a photo of it.</li>
+      <li>On the phone, tap the browser menu and “Add to Home screen”: ActOS opens like an app.</li></ol>
+      <img class="qr" alt="QR code for the phone page, with its key" width="220" height="220" src="/ghphone/qr.svg?t=${encodeURIComponent(TOKEN)}&r=${Date.now()}">
+      <div class="row"><button class="btn" id="ghnew">Make a new QR code</button><button class="btn" id="ghoff">Switch off</button></div>
+      <p class="help">Lost a phone? Make a new QR code (the old one stops working) and ${link("tokens", "delete the access pass on GitHub")}.</p>`
+    : `<ol><li>${link("signup", "Create a free GitHub account")} if you don't have one.</li>
+      <li>${link("data_repo", "Create the repository actos-phone-data")}: keep it <b>Private</b>, tick “Add a README file”, press “Create repository”.</li>
+      <li>${link("page_repo", "Create the repository actos-phone")}: <b>Public</b> (it holds only the page, none of your data), tick “Add a README file”, press “Create repository”.</li>
+      <li>${link("token", "Make an access pass")}: any name; Expiration 1 year; Repository access “Only select repositories”: choose both; Permissions, Repository: <b>Contents</b> Read and write, <b>Pages</b> Read and write. Press “Generate token” and copy it.</li>
+      <li>Paste it here:</li></ol>
+      <div class="row"><input id="ghtok" type="password" autocomplete="off" placeholder="github_pat_…" style="flex:1;min-width:220px"><button class="btn primary" id="ghgo">Connect</button></div>`}
+    <p class="result" id="ghres"></p></div>`;
+  if (msg) result("ghres", ok, msg);
+  box.querySelectorAll("[data-ghlink]").forEach(a => a.onclick = e => { e.preventDefault(); openUrl(a.dataset.ghlink); });
+  if ($("ghgo")) $("ghgo").onclick = async () => {
+    $("ghgo").disabled = true; result("ghres", true, "Connecting to GitHub…");
+    const r = await api("/ghphone/connect", {token: $("ghtok").value}).catch(() => ({ok: false, message: "ActOS didn't answer."}));
+    if (r.ok) showGithubPhone(r.message, true); else { $("ghgo").disabled = false; result("ghres", false, r.message); }
+  };
+  if ($("ghnew")) $("ghnew").onclick = async () => { const r = await api("/ghphone/newqr", {}); showGithubPhone(r.message, r.ok); };
+  if ($("ghoff")) $("ghoff").onclick = async () => { const r = await api("/ghphone/off", {}); showGithubPhone(r.message, r.ok); };
+}
+function openUrl(url) { if (local) api("/open_url", {url}); else window.open(url, "_blank"); }
+
+// ---------- about
+$("ubtn").onclick = async () => {
+  $("ubtn").disabled = true; $("ubtn").textContent = "Starting…";
+  const r = await api("/update/install", {}).catch(e => ({message: e.message === "computer-only" ? ONLY_COMPUTER : "Couldn't start the update: " + e}));
+  $("utext").textContent = r.message || "Installing…";
+};
+async function showAbout() {
+  let a;
+  try { a = await api("/about"); }
+  catch (e) {
+    $("about").innerHTML = `<p class="result bad" role="alert">This page could not load. Check that ActOS is running.</p><button type="button" class="btn" id="aretry">Try again</button>`;
+    $("aretry").onclick = showAbout; return;
+  }
+  const rows = [["Version", a.version], ["Installed as", a.mode === "os" ? "operating system mode" : "app"], ["Local brain", a.local_brain + " (on this computer)"],
+    ["Cloud brain", a.cloud_brain], ["Wake phrase", "“" + a.wake + "”"], ["Microphone", a.microphone], ["Voice", a.voice],
+    ["Used", a.usage ? `on ${a.usage.days_used_14} of the last 14 days · ${a.usage.requests_14} requests · ${a.usage.tasks_done_14} tasks done` : "–"],
+    ["Searchable memory", `${a.memory_items || 0} pieces (conversations, letters, emails, facts)`],
+    ["Your data", a.data], ["System", a.system + " · Python " + a.python]];
+  $("about").innerHTML = `<div class="row" style="gap:16px;margin-bottom:14px"><div class="logo" aria-hidden="true" style="width:64px;height:64px;font-size:30px;border-radius:18px">A</div>
+    <div><h2 style="margin:0">${esc(a.name)} ${esc(a.version)}</h2><div class="help">${esc(a.tagline)}</div></div></div>
+    <div class="kv">${rows.map(([k, v]) => `<div>${k}</div><div>${esc(v)}</div>`).join("")}</div>
+    <div class="row" style="margin-top:16px"><button class="btn primary" id="ucheck">Check for updates</button><span class="result" id="ures" role="status"></span></div>
+    <p class="help" style="margin-top:16px">${esc(a.privacy)}</p>
+    ${!local ? `<label class="chip"><input type="checkbox" id="spk" ${speakOnPhone ? "checked" : ""} style="width:auto;margin-right:6px">Read answers aloud on this phone</label>` : ""}`;
+  $("ucheck").onclick = async () => { $("ures").textContent = "Checking…"; try { const r = await api("/update/check", {}); $("ures").className = "result ok"; $("ures").textContent = r.message; } catch (e) { $("ures").className = "result bad"; $("ures").textContent = e.message === "computer-only" ? ONLY_COMPUTER : "Couldn't check. Is ActOS running?"; } };
+  if ($("spk")) $("spk").onchange = e => { speakOnPhone = e.target.checked; localStorage.speak = speakOnPhone ? "1" : "0"; };
+}
+
+// ---------- loop
+setInterval(() => { $("clock").textContent = new Date().toLocaleString([], {weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}); }, 1000);
+async function poll() {
+  try { render(await api("/state")); }
+  catch (e) { $("statusText").textContent = e.message === "forbidden" && !local ? "Not paired" : "Waiting for ActOS…"; $("orb").className = "orb off";
+    document.body.classList.add("lost");
+    if (e.message === "forbidden" && !local) { localStorage.removeItem("actosToken"); localStorage.actosRepair = "1"; location.reload(); } }
+  setTimeout(poll, 500);
+}
+if (TOKEN) poll();
+</script>
+</body>
+</html>
