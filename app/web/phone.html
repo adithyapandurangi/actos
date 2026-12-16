@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6fb">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>ActOS</title>
+<!-- 5.3: ActOS on the phone. One page for two ways in:
+     home: served by ActOS itself (home Wi-Fi or Tailscale), talks to /state, /input, /task, /audio.
+     github: served by GitHub Pages from your own account; reads and writes your private repository, locked with
+     AES-256-GCM. The key and access pass come from the QR code (after #, never sent to a server). -->
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--card2:#eef2f8;--line:#dbe2ee;--text:#17213a;--muted:#5b6983;--accent:#1a7566;
+  --on-accent:#fff;--warn:#b24521;--warn-bg:#fbe9e3;--amber:#8a5a00;--amber-bg:#fff3d6;--you:#dfe5ff;--purple:#5b44c9;
+  --font:"Ubuntu","Roboto",system-ui,sans-serif;--r:16px;--nav:64px}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#131f36;--card2:#1a2944;--line:#22345a;--text:#e9eef8;--muted:#8fa0bf;
+  --accent:#7fd1c7;--on-accent:#0b1220;--warn:#f08f72;--warn-bg:#3a2020;--amber:#f3c969;--amber-bg:#3a3118;--you:#2a3b63;--purple:#b9a7ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:16px/1.4 var(--font);overscroll-behavior-y:contain}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* top bar */
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#b9a7ff,#7fd1c7);display:grid;place-items:center;font-weight:800;color:#0b1220}
+header h1{font-size:19px;margin:0;font-weight:700}
+.pill{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:5px 10px;max-width:58vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
+.pill.stale{color:var(--amber);background:var(--amber-bg);border-color:transparent}.pill.stale i{background:var(--amber)}
+.pill.bad{color:var(--warn);background:var(--warn-bg);border-color:transparent}.pill.bad i{background:var(--warn)}
+.icon{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.icon svg{width:20px;height:20px}
+main{padding:4px 14px calc(var(--nav) + 24px + env(safe-area-inset-bottom))}
+main.chat{padding-bottom:calc(var(--nav) + 92px + env(safe-area-inset-bottom))}
+/* filter */
+.seg{display:flex;gap:6px;margin:4px 0 12px}
+.seg button{flex:1;min-height:38px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:transparent}
+/* sections */
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:18px 4px 8px;display:flex;justify-content:space-between}
+.today{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:4px 14px}
+.today div{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.today div:first-child{border-top:0}
+.today b{color:var(--accent);min-width:46px;font-variant-numeric:tabular-nums}
+.task{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px;margin-bottom:8px;transition:opacity .25s,transform .25s}
+.task.gone{opacity:0;transform:translateX(40px)}
+.tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--muted);background:none;flex:none;margin-top:1px;display:grid;place-items:center}
+.tick:active,.tick.on{background:var(--accent);border-color:var(--accent)}
+.tick svg{width:16px;height:16px;stroke:var(--on-accent);opacity:0}.tick.on svg{opacity:1}
+.body{flex:1;min-width:0}
+.title{font-weight:600;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}
+.chip.late{background:var(--warn-bg);color:var(--warn);font-weight:600}
+.more{width:36px;height:36px;border:0;background:none;border-radius:10px;color:var(--muted);flex:none;font-size:20px;line-height:1}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts button{flex:1;min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:600}
+.acts .primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px}
+summary{list-style:none;padding:13px 14px;display:flex;font-weight:600;min-height:48px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary span{color:var(--muted);font-weight:500;margin-left:auto}
+summary:after{content:"›";font-size:22px;color:var(--muted);transition:transform .2s;margin-left:8px}
+details[open] summary:after{transform:rotate(90deg)}
+details .task{border:0;border-top:1px solid var(--line);border-radius:0;margin:0}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+.empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+/* chat */
+.msgs{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.msg{max-width:84%;padding:10px 13px;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.msg.you{align-self:flex-end;background:var(--you);border-color:transparent;border-bottom-right-radius:6px}
+.msg.actos{border-bottom-left-radius:6px}
+.msg small{display:block;font-size:11px;color:var(--muted);margin-top:3px}
+.msg.wait small:after{content:" · waiting for the computer"}
+.composer{position:fixed;left:0;right:0;bottom:calc(var(--nav) + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;align-items:flex-end;
+  padding:10px 12px;background:var(--bg);border-top:1px solid var(--line)}
+.composer textarea{flex:1;min-height:46px;max-height:140px;resize:none;border-radius:23px;border:1px solid var(--line);background:var(--card);padding:11px 16px}
+.round{width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;flex:none;background:var(--card2)}
+.round svg{width:22px;height:22px}
+.send{background:var(--accent);color:var(--on-accent)}
+.mic.rec{background:var(--warn);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--warn) 25%,transparent)}}
+.hint{font-size:13px;color:var(--muted);padding:0 16px 6px;position:fixed;left:0;right:0;bottom:calc(var(--nav) + 70px + env(safe-area-inset-bottom));z-index:4}
+/* bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;height:var(--nav);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:12px;font-weight:600}
+nav svg{width:24px;height:24px}
+nav button[aria-current="page"]{color:var(--accent)}
+nav .badge{font-size:11px;background:var(--accent);color:var(--on-accent);border-radius:999px;padding:0 6px;margin-left:4px}
+/* snackbar */
+#snack{position:fixed;left:12px;right:12px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom));z-index:6;display:flex;align-items:center;gap:10px;
+  background:var(--text);color:var(--bg);border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#snack span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#snack button{border:0;background:none;color:var(--accent);font-weight:700;filter:brightness(1.4)}
+main.chat ~ #snack{bottom:calc(var(--nav) + 84px + env(safe-area-inset-bottom))}
+/* first screens */
+.gate{max-width:420px;margin:12vh auto 0;padding:0 22px;text-align:center}
+.gate .logo{width:56px;height:56px;border-radius:16px;margin:0 auto 14px;font-size:26px}
+.gate h1{font-size:24px;margin:0 0 8px}
+.gate p{color:var(--muted)}
+.code{width:100%;font-size:30px;letter-spacing:.35em;text-align:center;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);margin:14px 0}
+.big{width:100%;min-height:50px;border-radius:14px;border:0;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:17px}
+.err{color:var(--warn);min-height:1.4em}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gate" class="gate" hidden></div>
+
+<div id="app" hidden>
+  <header>
+    <div class="logo" aria-hidden="true">A</div><h1>ActOS</h1>
+    <div id="pill" class="pill" role="status"><i></i><span id="pilltext">Loading…</span></div>
+    <button class="icon" id="theme" aria-label="Light or dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </header>
+  <main id="main"></main>
+  <div id="composer" class="composer" hidden>
+    <button class="round mic" id="mic" aria-label="Speak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <textarea id="text" rows="1" placeholder="Add a task or ask…" aria-label="Message to ActOS"></textarea>
+    <button class="round send" id="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button>
+  </div>
+  <div id="hint" class="hint" role="status" hidden></div>
+  <nav aria-label="Pages">
+    <button id="navTasks" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg><span>Tasks<span id="count" class="badge" hidden></span></span></button>
+    <button id="navChat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.4A8 8 0 1 1 21 12z"/></svg><span>Chat</span></button>
+  </nav>
+  <div id="snack" role="status" hidden><span id="snacktext"></span><button id="undo">Undo</button></div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const GROUPS = [["past", "Past due"], ["events", "Events over"], ["noaction", "No action needed"], ["putoff", "Put off"], ["dated", "Due later"], ["nodate", "No deadline"]];
+const MODE = location.hostname.endsWith(".github.io") || location.hash.startsWith("#g=") || localStorage.actosGh ? "github" : "home";
+let view = {tasks: [], today: [], chat: []}, tab = "tasks", filter = localStorage.actosFilter || "all", openId = null;
+let hidden = new Set(), pendingChat = [], lastUpdated = null, fail = 0;
+
+// ---------- theme
+function theme(t) { document.documentElement.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = t === "dark" ? "#0b1220" : "#f4f6fb"; }
+theme(localStorage.actosTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+$("theme").onclick = () => { localStorage.actosTheme = document.documentElement.dataset.theme === "dark" ? "light" : "dark"; theme(localStorage.actosTheme); };
+
+// ---------- GitHub: your private repository, everything locked with the key from the QR code
+const GH = {
+  cfg: null, etag: "", key: null,
+  load() {
+    if (location.hash.startsWith("#g=")) {
+      try {
+        const b = location.hash.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+        localStorage.actosGh = atob(b + "=".repeat((4 - b.length % 4) % 4));
+      } catch { /* a broken code: the gate says so */ }
+      history.replaceState(null, "", location.pathname);   // the secret leaves the address bar at once
+    }
+    try { this.cfg = JSON.parse(localStorage.actosGh || "null"); } catch { this.cfg = null; }
+    return !!(this.cfg && this.cfg.o && this.cfg.t && this.cfg.k);
+  },
+  async cryptoKey() {
+    if (!this.key) {
+      const b = this.cfg.k.replace(/-/g, "+").replace(/_/g, "/");
+      const raw = Uint8Array.from(atob(b + "=".repeat((4 - b.length % 4) % 4)), c => c.charCodeAt(0));
+      this.key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+    }
+    return this.key;
+  },
+  async decrypt(text) {
+    const raw = Uint8Array.from(atob(text.trim()), c => c.charCodeAt(0));
+    const plain = await crypto.subtle.decrypt({name: "AES-GCM", iv: raw.slice(0, 12)}, await this.cryptoKey(), raw.slice(12));
+    return JSON.parse(new TextDecoder().decode(plain));
+  },
+  async encrypt(obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv}, await this.cryptoKey(), new TextEncoder().encode(JSON.stringify(obj))));
+    const all = new Uint8Array(12 + ct.length); all.set(iv); all.set(ct, 12);
+    let s = ""; for (let i = 0; i < all.length; i += 0x8000) s += String.fromCharCode.apply(null, all.subarray(i, i + 0x8000));
+    return btoa(s);
+  },
+  api(path, init = {}) {
+    return fetch(`https://api.github.com/repos/${this.cfg.o}/${this.cfg.r}${path}`, {...init, cache: "no-store",
+      headers: {"Authorization": `Bearer ${this.cfg.t}`, "X-GitHub-Api-Version": "2022-11-28", ...(init.headers || {})}});
+  },
+  async refresh() {
+    const r = await this.api("/contents/state.enc?ref=state", {headers: {"Accept": "application/vnd.github.raw+json", ...(this.etag ? {"If-None-Match": this.etag} : {})}});
+    if (r.status === 304) return false;
+    if (r.status === 401) throw new Error("pass");
+    if (r.status === 404) throw new Error("nostate");
+    if (!r.ok) throw new Error("net");
+    this.etag = r.headers.get("ETag") || "";
+    try { view = await this.decrypt(await r.text()); } catch { throw new Error("key"); }
+    return true;
+  },
+  async send(message) {
+    const body = {message: "phone", branch: this.cfg.b || "main",
+      content: btoa(await this.encrypt({...message, at: Date.now()}))};
+    const name = `inbox/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.enc`;
+    const r = await this.api(`/contents/${name}`, {method: "PUT", body: JSON.stringify(body), headers: {"Content-Type": "application/json"}});
+    if (!r.ok) throw new Error(r.status === 401 ? "pass" : "net");
+  },
+};
+
+// ---------- home: ActOS itself, on the home Wi-Fi or through Tailscale
+const HOME = {
+  token: localStorage.actosToken || "",
+  async call(path, body) {
+    const r = await fetch(path, {method: body === undefined ? "GET" : "POST", cache: "no-store",
+      headers: {"X-ActOS-Token": this.token, "Content-Type": "application/json"}, body: body === undefined ? undefined : JSON.stringify(body)});
+    if (r.status === 403) throw new Error("pair");
+    if (!r.ok) throw new Error("net");
+    return r.json();
+  },
+  async refresh() {
+    const s = await this.call("/state");
+    view = {tasks: s.tasks || [], today: s.today || [], updated: new Date().toISOString(),
+      chat: (s.conversation || []).map(m => ({who: m.who === "you" ? "you" : "actos", text: m.text, time: m.time}))};
+    if (s.theme && !localStorage.actosTheme) theme(s.theme);
+    return true;
+  },
+  send(message) {
+    if (message.type === "task") return this.call("/task", {id: message.id, action: message.action});
+    return this.call("/input", {text: message.text});
+  },
+};
+const SRC = MODE === "github" ? GH : HOME;
+
+// ---------- first screens
+function gate(html) { $("app").hidden = true; $("gate").hidden = false; $("gate").innerHTML = `<div class="logo" aria-hidden="true">A</div>${html}`; }
+function gateGithub(problem) {
+  gate(`<h1>Scan the QR code</h1><p>${problem || "On your computer open ActOS, then Settings, Phone, “Anywhere through GitHub”, and scan the QR code with this phone's camera."}</p>
+    <p>Then tap your browser's menu and “Add to Home screen”: ActOS opens like an app.</p>`);
+}
+function gatePair(problem) {
+  gate(`<h1>Pair this phone</h1><p>On your computer: ActOS, Settings, Phone. Type the 6-digit code shown there.</p>
+    <input id="pcode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="6-digit code">
+    <p class="err" id="perr" role="alert">${esc(problem || "")}</p><button class="big" id="pgo">Pair</button>`);
+  const go = async () => {
+    const code = $("pcode").value.replace(/\D/g, "");
+    if (code.length !== 6) { $("perr").textContent = "The code has 6 digits."; return; }
+    try {
+      const r = await fetch("/pair", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code})});
+      const j = await r.json();
+      if (!j.ok) { $("perr").textContent = "That code didn't work. Check the code on the computer, it changes after a few minutes."; return; }
+      localStorage.actosToken = HOME.token = j.token; delete localStorage.actosRepair; start();
+    } catch { $("perr").textContent = "The computer can't be reached. Is it on, with ActOS open?"; }
+  };
+  $("pgo").onclick = go; $("pcode").onkeydown = e => { if (e.key === "Enter") go(); }; $("pcode").focus();
+}
+
+// ---------- drawing
+const icTick = `<svg viewBox="0 0 24 24" fill="none" stroke-width="3"><path d="m5 12 5 5L20 7"/></svg>`;
+function taskHtml(t) {
+  const due = t.due ? `<span class="chip ${t.overdue ? "late" : ""}">${t.overdue ? "Overdue · " : "Due "}${esc(t.due)}</span>` : "";
+  const area = t.area ? `<span class="chip">${t.area === "work" ? "Work" : "Personal"}</span>` : "";
+  const acts = openId === t.id ? `<div class="acts"><button data-act="drop" data-id="${t.id}">Drop</button><button class="primary" data-act="done" data-id="${t.id}">Done</button></div>` : "";
+  return `<div class="task" id="task${t.id}"><button class="tick" data-act="done" data-id="${t.id}" aria-label="Done: ${esc(t.title)}">${icTick}</button>
+    <div class="body"><div class="title">${esc(t.title)}</div><div class="meta">${due}${area}</div>${acts}</div>
+    <button class="more" data-open="${t.id}" aria-expanded="${openId === t.id}" aria-label="More for ${esc(t.title)}">⋯</button></div>`;
+}
+function drawTasks() {
+  const all = (view.tasks || []).filter(t => !hidden.has(t.id));
+  const shown = all.filter(t => filter === "all" || t.area === filter);
+  const urgent = shown.filter(t => t.section !== "later"), later = shown.filter(t => t.section === "later");
+  const n = k => all.filter(t => t.area === k).length;
+  let h = `<div class="seg" role="group" aria-label="Show">${[["all", `All ${all.length}`], ["work", `Work ${n("work")}`], ["personal", `Personal ${n("personal")}`]]
+    .map(([k, l]) => `<button data-filter="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>`;
+  if ((view.today || []).length) h += `<h2>Today</h2><div class="today">${view.today.map(e => `<div><b>${esc(e.time)}</b><span>${esc(e.title)}</span></div>`).join("")}</div>`;
+  h += `<h2><span>This week</span><span>${urgent.length}</span></h2>`;
+  h += urgent.length ? urgent.map(taskHtml).join("") : `<div class="empty"><b>Nothing urgent</b>Nothing due this week. Well done.</div>`;
+  if (later.length) {
+    h += `<h2><span>Later</span><span>${later.length}</span></h2>`;
+    for (const [g, label] of GROUPS) {
+      const items = later.filter(t => (t.group || "nodate") === g);
+      if (items.length) h += `<details ${sessionStorage["g_" + g] ? "open" : ""} data-g="${g}"><summary>${label} <span>${items.length}</span></summary>${items.map(taskHtml).join("")}</details>`;
+    }
+  }
+  $("main").innerHTML = h;
+  $("count").hidden = !urgent.length; $("count").textContent = urgent.length;
+}
+function drawChat() {
+  const msgs = [...(view.chat || [])];
+  for (const p of pendingChat) if (!msgs.some(m => m.who === "you" && m.text === p.text)) msgs.push({...p, wait: true});
+  $("main").innerHTML = `<div class="msgs" aria-live="polite">${msgs.length ? msgs.map(m =>
+    `<div class="msg ${m.who === "you" ? "you" : "actos"} ${m.wait ? "wait" : ""}">${esc(m.text)}<small>${esc(m.time || "")}</small></div>`).join("")
+    : `<div class="empty"><b>Ask or add a task</b>${MODE === "github" ? "For example “Call the bank on Friday”, “What's due this week?” or “I paid the electricity bill”." : "Type or speak, like on the computer."}</div>`}</div>`;
+  scrollTo(0, document.body.scrollHeight);
+}
+function draw() {
+  $("main").className = tab === "chat" ? "chat" : "";
+  $("composer").hidden = tab !== "chat";
+  $("navTasks").setAttribute("aria-current", tab === "tasks" ? "page" : "false");
+  $("navChat").setAttribute("aria-current", tab === "chat" ? "page" : "false");
+  tab === "tasks" ? drawTasks() : drawChat();
+  pill();
+}
+function pill() {
+  const p = $("pill"), up = view.updated ? new Date(view.updated) : null;
+  p.className = "pill";
+  if (fail >= 2) { p.classList.add("bad"); $("pilltext").textContent = MODE === "github" ? "No connection to GitHub" : "Computer not reachable"; return; }
+  if (!up) { $("pilltext").textContent = "Loading…"; return; }
+  const mins = (Date.now() - up) / 60000, hm = up.toTimeString().slice(0, 5);
+  if (MODE === "github" && mins > 12) { p.classList.add("stale"); $("pilltext").textContent = `Computer off since ${hm}`; }
+  else $("pilltext").textContent = MODE === "github" ? `Up to date · ${hm}` : "Connected";
+}
+
+// ---------- actions
+let snackTimer = 0, undoFn = null;
+function snack(text, undo) {
+  $("snacktext").textContent = text; $("snack").hidden = false; undoFn = undo;
+  $("undo").hidden = !undo; clearTimeout(snackTimer); snackTimer = setTimeout(() => { $("snack").hidden = true; undoFn = null; }, 5000);
+}
+$("undo").onclick = () => { if (undoFn) undoFn(); $("snack").hidden = true; };
+async function tick(id, action) {
+  const t = (view.tasks || []).find(x => x.id === id); if (!t) return;
+  const el = $("task" + id); if (el) { el.querySelector(".tick")?.classList.add("on"); el.classList.add("gone"); }
+  if (navigator.vibrate) navigator.vibrate(15);
+  setTimeout(() => { hidden.add(id); openId = null; draw(); }, 230);
+  try {
+    await SRC.send({type: "task", id, action});
+    snack(`${action === "done" ? "Done" : "Dropped"}: ${t.title}`, async () => {
+      hidden.delete(id); draw();
+      try { await SRC.send({type: "task", id, action: "undo"}); } catch { snack("Undo didn't get through. Try again."); }
+    });
+  } catch (e) { hidden.delete(id); draw(); snack(trouble(e)); }
+}
+function trouble(e) {
+  if (e.message === "pass") return "GitHub doesn't accept the access pass any more. Make a new QR code on the computer.";
+  if (e.message === "pair") return "This phone has to be paired again.";
+  return MODE === "github" ? "No connection to GitHub. Try again in a moment." : "The computer can't be reached right now.";
+}
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b?.dataset.act) return tick(Number(b.dataset.id), b.dataset.act);
+  if (b?.dataset.open) { openId = openId === Number(b.dataset.open) ? null : Number(b.dataset.open); return draw(); }
+  if (b?.dataset.filter) { filter = localStorage.actosFilter = b.dataset.filter; return draw(); }
+});
+$("main").addEventListener("toggle", e => { if (e.target.dataset?.g) sessionStorage["g_" + e.target.dataset.g] = e.target.open ? "1" : ""; }, true);
+$("navTasks").onclick = () => { tab = "tasks"; draw(); scrollTo(0, 0); };
+$("navChat").onclick = () => { tab = "chat"; draw(); };
+
+async function send(text) {
+  text = (text || "").trim(); if (!text) return;
+  const now = new Date();
+  pendingChat.push({who: "you", text, time: MODE === "github" ? now.toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"}) + " " + now.toTimeString().slice(0, 5) : now.toTimeString().slice(0, 5)});
+  $("text").value = ""; grow(); draw();
+  try { await SRC.send({type: "chat", text}); setTimeout(poll, MODE === "github" ? 4000 : 800); }
+  catch (e) { pendingChat = pendingChat.filter(p => p.text !== text); $("text").value = text; draw(); snack(trouble(e)); }
+}
+$("send").onclick = () => send($("text").value);
+$("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("text").value); } };
+const grow = () => { const t = $("text"); t.style.height = "auto"; t.style.height = Math.min(140, t.scrollHeight) + "px"; };
+$("text").oninput = grow;
+
+// ---------- speaking: inside the page, never another app
+// 1. The browser's own speech recognition (Chrome on Android): the words appear as you speak, then are sent.
+// 2. Otherwise on a secure page: record here, ActOS turns it into words (home mode, /audio).
+// 3. Plain http (home Wi-Fi address): phones forbid recording there; show the keyboard's microphone tip instead.
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recorder = null;
+function hint(text) { $("hint").textContent = text; $("hint").hidden = !text; }
+$("mic").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  if (recorder) { recorder.stop(); return; }
+  if (!window.isSecureContext) {
+    hint("Speaking here needs a secure page. Tap the microphone key on your keyboard instead, or use the GitHub or Tailscale address.");
+    setTimeout(() => hint(""), 7000); return;
+  }
+  if (Speech) {
+    rec = new Speech(); rec.lang = navigator.language || "en-US"; rec.interimResults = true; rec.continuous = false;
+    let finalText = "";
+    rec.onresult = e => {
+      let interim = ""; finalText = "";
+      for (const r of e.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
+      $("text").value = (finalText + interim).trim(); grow();
+    };
+    rec.onerror = e => { if (e.error === "not-allowed") hint("Allow the microphone for this page in the browser's settings."); };
+    rec.onend = () => { $("mic").classList.remove("rec"); rec = null; hint(""); if (finalText.trim()) send(finalText); };
+    $("mic").classList.add("rec"); hint("Listening… tap the microphone again to stop."); rec.start(); return;
+  }
+  if (MODE === "home" && navigator.mediaDevices && window.MediaRecorder) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      const chunks = []; recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = e => chunks.push(e.data);
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop()); $("mic").classList.remove("rec"); recorder = null; hint("Turning it into words…");
+        try {
+          const r = await fetch("/audio", {method: "POST", headers: {"X-ActOS-Token": HOME.token}, body: new Blob(chunks)});
+          const j = await r.json(); hint(j.text ? "" : "I didn't catch that. Try again.");
+          if (j.text) { pendingChat.push({who: "you", text: j.text, time: new Date().toTimeString().slice(0, 5)}); draw(); setTimeout(poll, 800); }
+        } catch { hint("The computer can't be reached right now."); }
+      };
+      $("mic").classList.add("rec"); hint("Recording… tap the microphone again to send."); recorder.start();
+    } catch { hint("Allow the microphone for this page in the browser's settings."); }
+    return;
+  }
+  hint("This browser can't listen here. Tap the microphone key on your keyboard instead.");
+};
+
+// ---------- keeping up to date
+let timer = 0;
+async function poll() {
+  clearTimeout(timer);
+  try {
+    const changed = await SRC.refresh(); fail = 0;
+    if (changed) {
+      const ids = new Set((view.tasks || []).map(t => t.id)); hidden = new Set([...hidden].filter(id => ids.has(id)));
+      pendingChat = pendingChat.filter(p => !(view.chat || []).some(m => m.who === "you" && m.text === p.text));
+      if (!(tab === "tasks" && document.activeElement?.closest?.(".task"))) draw(); else pill();
+    } else pill();
+  } catch (e) {
+    if (e.message === "pair") { localStorage.removeItem("actosToken"); return gatePair("This phone has to be paired again."); }
+    if (e.message === "key") return gateGithub("This QR code is no longer valid (a new one was made on the computer). Scan the new one.");
+    if (e.message === "pass") return gateGithub("GitHub doesn't accept the access pass any more. On the computer, connect again and scan the new QR code.");
+    if (e.message === "nostate") { $("pilltext").textContent = "Waiting for the computer…"; }
+    else { fail++; pill(); }
+  }
+  if (!document.hidden) timer = setTimeout(poll, MODE === "github" ? 20000 : 4000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+function start() {
+  if (MODE === "github" && !GH.load()) return gateGithub();
+  if (MODE === "github" && !window.crypto?.subtle) return gateGithub("This browser can't unlock your tasks. Open the page in Chrome or Firefox.");
+  if (MODE === "home" && !HOME.token) return gatePair(localStorage.actosRepair ? "This phone has to be paired again." : "");
+  $("gate").hidden = true; $("app").hidden = false; draw(); poll();
+}
+start();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+"""Test setup: ActOS reads its settings when modules are imported, so they are set here first.
+Run from the actos-os folder with:  python -m pytest tests"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+os.environ.setdefault("OS_ENV_PREFIX", "ACT")
+os.environ["ACT_DATA"] = tempfile.mkdtemp(prefix="actos-test-")
+os.environ["ACT_LANGUAGE"] = "en"
+os.environ["ACT_MEM_GUARD"] = "0"   # 4.2: older tests use fake brains; test_v42.py switches the guard on itself
+os.environ["ACT_DAY_START"] = "08:00"
+os.environ["ACT_DAY_END"] = "20:00"
+# 5.6: the confidential project, work names and speech words are settings; the tests use one example project
+os.environ["ACT_CONFIDENTIAL_WORDS"] = "Falcon, Globex"
+os.environ["ACT_CONFIDENTIAL_DIRS"] = "~/.falcon-studio, ~/Downloads/falcon-studio"
+os.environ["ACT_WORK_WORDS"] = "Falcon, Globex"
+os.environ["ACT_STT_WORDS"] = "Falcon Studio, Falcon, Inkling, CFD, OpenFOAM, greenhouse, LEDs, micromoles, Stadtwerke"
+os.environ["ACT_STT_SENTENCE"] = ("Okay Nova, open ActOS and Falcon Studio, ask Claude Code or Antigravity, run the CFD in "
+                                  "OpenFOAM, use Inkling or Qwen in Ollama, and check the greenhouse LEDs in micromoles.")
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "app"))
+
+# 3.8: tests never write the real shared brains file in ~/.config
+from actos import settings as _settings  # noqa: E402
+_settings.SHARED_FILE = Path(os.environ["ACT_DATA"]) / "local-brains.json"
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _unsigned_updates_ok(request, monkeypatch):
+    """4.2: updates need a release signature. Older tests build plain zips, so the check says yes for them;
+    tests/test_v42_security.py tests the real check."""
+    if "security" in request.node.module.__name__:
+        return
+    from actos import releasesig
+    monkeypatch.setattr(releasesig, "verify", lambda *a, **k: (True, ""))
+
+
+@pytest.fixture(autouse=True)
+def _door_open(request, monkeypatch):
+    """4.3: every email first passes the door (one brain question). Older tests use fake brains without it, so the
+    door lets their emails through; tests/test_v43.py tests the real door."""
+    if request.node.module.__name__.endswith("test_v43"):
+        return
+    from actos import core
+    gate = {"sender": "person", "about_event": False, "must_act": True, "reason": "person_waiting", "evidence": ""}
+    monkeypatch.setattr(core, "gate_mail", lambda llm, context, cloud=None: (gate, "local"))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_tailscale(monkeypatch):
+    """4.5: tests never run the real tailscale command; test_v45.py fakes its answers itself."""
+    from actos import phone
+    monkeypatch.setattr(phone, "_tailscale_json", lambda *a, **k: None)
+    phone._ts.update(at=0.0, info={})
+
+
+# 4.9: tests that check the night itself (22:00 to 07:00, the defaults). All others run as if it were day, so the
+# suite passes at any hour; before, 7 tests failed when run after 22:00.
+NIGHT_TESTS = ("test_the_night_is_quiet_from_ten_to_seven", "test_no_reminder_or_question_at_night",
+               "test_no_notice_at_night_but_still_acts", "test_offer_waits_for_a_quiet_moment")
+
+
+@pytest.fixture(autouse=True)
+def _daytime(request, monkeypatch):
+    if request.node.name.split("[")[0] in NIGHT_TESTS:
+        return
+    monkeypatch.setenv("ACT_QUIET_FROM", "03:00")
+    monkeypatch.setenv("ACT_QUIET_UNTIL", "03:00")
