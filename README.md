@@ -341,6 +341,20 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.2: several helpers at once
+
+- **Helpers:** say "at the same time", "meanwhile" or "in parallel" ("Okay Nova, at the same time download VS Code,
+  check my email and find train times to Munich") and ActOS splits the request into jobs and starts one helper
+  agent per job. They work in the background while you keep talking; each one says when it's done, and you hear
+  when all are finished. "List the helpers" and "stop the helpers" (or "stop everything") work too.
+- **Same safety as 6.1:** helpers ask only before deleting, unsafe sites or downloads, paying and shutting down.
+  Each helper is its own task: a yes given to one doesn't count for another, and a helper started from an email
+  stays careful. Questions come one at a time and say which helper asks. Helpers never pay and never start
+  more helpers.
+- **Fair sharing:** at most 4 helpers at once (more wait their turn); the screen, keyboard and ActOS's browser are
+  used by one helper at a time. The brain is shared, so thinking steps take turns, while downloads, installs,
+  commands and web pages really run side by side.
+
 ## Version 6.1: asks less, hears three languages
 
 - **Fewer questions:** ActOS now just does what you ask. It still asks before deleting or removing anything,

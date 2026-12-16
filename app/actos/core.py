@@ -537,6 +537,17 @@ class ActOS:
                                       "text": message[:240]})
             self.activity_seq += 1
 
+    # 6.2: "you said yes in this task" belongs to the task, so each helper has its own
+    @property
+    def task_approved(self):
+        from engine.tools import CTX
+        return CTX.task_approved
+
+    @task_approved.setter
+    def task_approved(self, value):
+        from engine.tools import CTX
+        CTX.task_approved = bool(value)
+
     def new_task(self, untrusted=""):
         """A new request from you starts a new task: changes need one new spoken yes, and nothing
         read for an earlier request still counts as outside material."""
