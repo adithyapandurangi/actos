@@ -32,7 +32,7 @@ import socket
 STARTING_PAGE = """<html><body style="margin:0;height:100vh;display:grid;place-items:center;background:#0b1220;color:#e9eef8;
 font-family:system-ui,sans-serif"><div style="text-align:center;max-width:720px;padding:24px">
 <div style="width:64px;height:64px;margin:0 auto 18px;border-radius:18px;background:linear-gradient(135deg,#b9a7ff,#7fd1c7);
-display:grid;place-items:center;color:#0b1220;font:800 30px system-ui">A</div>
+display:grid;place-items:center;box-shadow:0 10px 30px -10px rgba(123,120,240,.8)"><svg viewBox="0 0 128 128" width="38" height="38"><path d="M39 63.5 L56.5 81 L90 46.5" fill="none" stroke="#0b1220" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <h2 style="margin:0 0 8px">%s</h2><p style="color:#8fa0bf;margin:0">%s</p>%s</div></body></html>"""
 
 
