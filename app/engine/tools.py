@@ -50,6 +50,59 @@ class Context:
     file_written = None     # function(path): ActOS wrote this file itself, so it is never read as a new letter
 
 
+# ------------------------------------------------------------------ 6.2: each helper is its own task
+# What belongs to one task (what was approved, what outside material was read, which tools it may use, its Stop
+# button) is kept per task. Ordinary requests and workers share one set, exactly as before; a helper thread
+# (actos/helpers.py) gets its own inside task_scope(), so several helpers can work at once without one's "yes"
+# or one's email reaching another.
+_PER_TASK = {"untrusted": "", "task_yes_for_outside": False, "approved_call": False, "current_tool": "",
+             "allowed_tools": None, "run_records": list, "confidential": False, "confidential_yes": False,
+             "request_text": "", "stop": None, "task_approved": False, "helper": "", "denied_tools": frozenset(),
+             "has_hands": False}
+
+
+class _TaskLocal(threading.local):
+    scope = None   # a helper's own task values, or None for the shared ones
+
+
+def _per_task(name, default):
+    def values(self):
+        own = Context._local.scope
+        return own if own is not None else Context._shared
+
+    def get(self):
+        d = values(self)
+        if name not in d:
+            d[name] = default() if callable(default) else default
+        return d[name]
+
+    def put(self, value):
+        values(self)[name] = value
+    return property(get, put)
+
+
+for _name, _default in _PER_TASK.items():
+    setattr(Context, _name, _per_task(_name, _default))
+Context._local = _TaskLocal()
+Context._shared = {}
+
+
+class task_scope:
+    """with task_scope(helper="Downloads", ...): this thread's work is one separate task until the block ends."""
+
+    def __init__(self, **values):
+        self.values = values
+
+    def __enter__(self):
+        self.old = Context._local.scope
+        Context._local.scope = dict(self.values)
+        return self
+
+    def __exit__(self, *exc):
+        Context._local.scope = self.old
+        return False
+
+
 # Material that can carry instructions aimed at the model. Once a request has read any of it,
 # steps that change something are asked about one by one, and an earlier "yes" no longer counts.
 READS_OUTSIDE = {"delegate_coding_agent": "a coding agent's report", "read_webpage": "a web page", "web_search": "web search results", "read_document": "a document",
@@ -114,6 +167,8 @@ _TOOL_VECTORS = {}
 
 
 TOOL_GROUPS = []  # (pattern, [tool names]): when a request mentions this, these tools are always offered
+PROMPT_HINTS = []  # 6.2: (pattern, sentence): when a request mentions this, the brain is told how to handle it
+BEFORE_ACT = []    # 6.2: functions(text, llm, records) -> a reply, or None to go on as usual (helpers split work first)
 
 
 def select_tools(text, k=14):
@@ -1342,6 +1397,16 @@ def guard(name, args):
     return f"not approved: this step came from {CTX.untrusted}"
 
 
+HANDS = threading.Lock()
+HANDS_TOOLS = {"click", "fill_field", "type_text", "press_keys", "see_window", "look_at_screen", "read_screen_text",
+               "close_window", "focus_window", "take_screenshot"}
+
+
+def uses_hands(name):
+    """6.2: tools that use the one screen, keyboard or ActOS browser everybody shares."""
+    return name in HANDS_TOOLS or name.startswith("browser_")
+
+
 def run_tool(name, args, records, trusted=False):
     """Run one tool, show it in the log, record it permanently, and keep the result for learning.
     trusted=True is for ActOS's own fixed steps (like saving a payment note), never for model requests."""
@@ -1364,6 +1429,18 @@ def run_tool(name, args, records, trusted=False):
             records.append(entry)
             CTX.run_records.append(entry)
             return not_here(name), True
+        if name in CTX.denied_tools and not trusted:   # 6.2: what a helper may not do (start helpers, pay)
+            reason = "helpers can't use it"
+            LEDGER.write("refused", tool=name, args=clean, reason=reason)
+            entry = {"tool": name, "args": clean, "ok": False, "refused": True, "error": reason}
+            records.append(entry)
+            CTX.run_records.append(entry)
+            return f"Not done: {name} isn't for helpers.", True
+        if CTX.helper and not CTX.has_hands and uses_hands(name):
+            # 6.2: one screen, one keyboard, one ActOS browser: one helper at a time uses them, until it's done
+            log("TOOL", f"Helper “{CTX.helper}” waits for the screen and keyboard")
+            HANDS.acquire()
+            CTX.has_hands = True
         if CTX.allowed_tools is not None and name not in CTX.allowed_tools and not trusted:
             reason = "this worker isn't allowed to use it"
             LEDGER.write("refused", tool=name, args=clean, reason=reason)

@@ -459,9 +459,12 @@ def t_stop_worker(match, action="stop"):
     return f"{verb} " + ", ".join(w["name"] for w in hits) + "."
 
 
-@tool("stop_all_workers", "Stop every worker agent at once.")
+@tool("stop_all_workers", "Stop every worker agent and every helper at once.")
 def t_stop_all_workers():
-    return f"Stopped {need_app().workers.stop_all()} worker(s)."
+    from . import helpers   # 6.2: "stop everything" also stops helpers working right now
+    n = len(helpers.running())
+    helpers.t_stop_helpers("all")
+    return f"Stopped {need_app().workers.stop_all()} worker(s)" + (f" and {n} helper(s)." if n else ".")
 
 
 @tool("clean_workers", "Remove stopped and finished worker agents from the list.")

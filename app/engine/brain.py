@@ -546,6 +546,14 @@ class LocalBrain:
 
     # ---------- act: simple tool calling
     def act(self, text, stop=None):
+        from .tools import BEFORE_ACT
+        if not CTX.helper:
+            for hook in BEFORE_ACT:   # 6.2: several jobs at once go to helpers before anything else
+                records = []
+                reply = hook(text, self.llm, records)
+                if reply:
+                    self.last_ok, self.last_records = True, records
+                    return self._finish(text, "act", records, reply)
         checked = gather(text)
         system = fill(ACT_PROMPT, LANG=lang_name(), WORKSPACE=CFG["workspace"], NOW=now_text(),
                       MEMORY=CTX.memory.as_text(text) + (f"\nWhat I already checked for this request:\n{checked}" if checked else ""))
@@ -553,6 +561,9 @@ class LocalBrain:
         if history and history[-1] == ("user", text[:400]):
             history = history[:-1]  # the current request comes last anyway
         system += earlier_note(history)
+        from .tools import PROMPT_HINTS
+        if not CTX.helper:   # 6.2: a helper never starts helpers
+            system += "".join("\n" + hint for pattern, hint in PROMPT_HINTS if pattern.search(text))
         # Only the current request is a request. Earlier ones are notes: given as chat turns, a small
         # model treats them as still open and does them again (one install was tried five times).
         messages = [{"role": "system", "content": system}, {"role": "user", "content": text}]

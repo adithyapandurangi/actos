@@ -31,6 +31,7 @@ from actos import abilities  # noqa: E402,F401  (registers internet, screen, app
 from actos import software  # noqa: E402,F401  (3.6: downloads and installing any program)
 from actos import delegate  # noqa: E402,F401  (3.9: big jobs to Claude Code or Antigravity)
 from actos import housekeeping  # noqa: E402,F401  (registers the disk and photo tools)
+from actos import helpers  # noqa: E402,F401  (6.2: several helpers at once)
 from actos import panel_api  # noqa: E402
 from actos import settings  # noqa: E402
 from actos import tools as actos_tools  # noqa: E402  (registers the task tools)
@@ -79,10 +80,17 @@ NEXT = re.compile(r"(what('?s| is| should i do)( my)? next|what now|what should 
 EXIT = {"exit", "quit"}
 
 
+ASK_LOCK = threading.Lock()   # 6.2: helpers working at once ask one question at a time
+
+
 def recorded(ask):
-    """Every safety question and its answer goes into the permanent ledger."""
+    """Every safety question and its answer goes into the permanent ledger. 6.2: a helper's question says
+    which helper asks, and questions never overlap."""
     def confirm(question):
-        ok = bool(ask(question))
+        if CTX.helper:
+            question = f"Helper “{CTX.helper}”: {question}"
+        with ASK_LOCK:
+            ok = bool(ask(question))
         ledger.LEDGER.write("asked", question=question, approved=ok)
         return ok
     return confirm
