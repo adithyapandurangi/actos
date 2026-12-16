@@ -64,16 +64,17 @@ def asker(*answers):
 
 
 # ------------------------------------------------------------------ ask once, remember
-def test_a_yes_is_remembered_for_that_kind_of_action(app):
-    ask, asked = asker(True)
+def test_a_yes_is_no_longer_remembered_for_later_tasks(app):
+    """6.1: only deleting, unsafe sites, paying and shutting down are asked, so each new task asks again."""
+    ask, asked = asker(True, True)
     confirm = actos_main.once_per_task(ask)
-    CTX.current_tool = "install_app"
-    assert confirm("Install VLC?") is True
-    app.new_task()                       # a new request, days later
-    CTX.current_tool = "install_app"
-    assert confirm("Install GIMP?") is True
-    assert asked == ["Install VLC?"]     # asked only the first time
-    assert app.trusted_actions()[0]["tool"] == "install_app"
+    CTX.current_tool = "delete_file"
+    assert confirm("Delete a.txt?") is True
+    assert confirm("Delete b.txt?") is True       # same task: one yes covers it
+    app.new_task()
+    CTX.current_tool = "delete_file"
+    assert confirm("Delete c.txt?") is True
+    assert asked == ["Delete a.txt?", "Delete c.txt?"]
 
 
 def test_taking_an_approval_back(app):

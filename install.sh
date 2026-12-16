@@ -275,7 +275,7 @@ fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongiti
       "$APP/models/speaker/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx"
 
 say "Downloading speech recognition model"
-"$VPY" -c "from faster_whisper import WhisperModel; [WhisperModel(m, device='cpu', compute_type='int8', download_root='$APP/models/whisper') for m in ('small', 'tiny.en')]"
+"$VPY" -c "from faster_whisper import WhisperModel; [WhisperModel(m, device='cpu', compute_type='int8', download_root='$APP/models/whisper') for m in ('small', 'tiny.en', 'tiny')]"
 
 say "Writing settings to /etc/actos/actos.env"
 # Wake phrase "Hey ActOS" (older installs used "Hey Jarvis")

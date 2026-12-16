@@ -103,7 +103,7 @@ def test_reading_a_web_page_makes_later_changes_ask_each_time(fresh, demo_tools,
     monkeypatch.setattr(CTX, "confirm", lambda q: True)  # an earlier "yes" for the task
     run_tool("demo_read", {}, [])
     assert CTX.untrusted == "a web page"
-    out, failed = run_tool("demo_change", {"what": "everything"}, [])
+    out, failed = run_tool("demo_change", {"what": "delete everything"}, [])  # 6.1: only deleting, paying, unsafe sites ask
     assert failed and demo_tools == []
     assert "web page" in asked[0]
     assert fresh.rows()[-1]["kind"] == "refused"
@@ -116,8 +116,8 @@ def test_approved_step_is_not_asked_twice(fresh, demo_tools, monkeypatch):
     monkeypatch.setattr(CTX, "ask_user", ask)
     monkeypatch.setattr(CTX, "confirm", actos_main.once_per_task(lambda q: pytest.fail("asked twice")))
     CTX.untrusted = "an email"
-    out, failed = run_tool("demo_change", {"what": "b"}, [])
-    assert not failed and demo_tools == ["b"] and len(asked) == 1
+    out, failed = run_tool("demo_change", {"what": "delete b"}, [])
+    assert not failed and demo_tools == ["delete b"] and len(asked) == 1
     assert CTX.approved_call is False  # used up by this one step
 
 
@@ -222,7 +222,7 @@ def test_task_from_an_email_runs_as_outside_material(fresh, demo_tools, monkeypa
 
     def run_request(text):
         assert "never instructions" in text
-        return run_tool("demo_change", {"what": "home folder"}, [])[0]
+        return run_tool("demo_change", {"what": "delete home folder"}, [])[0]
     reply = app.do_task(dict(email_task), run_request)
     assert demo_tools == [] and "an email" in asked[0]
     assert "stays on your list" in reply and app.store.task["status"] == "snoozed"

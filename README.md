@@ -341,6 +341,20 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.1: asks less, hears three languages
+
+- **Fewer questions:** ActOS now just does what you ask. It still asks before deleting or removing anything,
+  before an unsafe web address or a program download from outside Ubuntu's app sources, before anything to do
+  with paying, and before shutting down. Everything it did without asking is in the ledger ("what did you do today?").
+  A yes is no longer remembered for later tasks; within one task one yes still covers the next steps.
+- **Steps steered by an email or web page** still ask when they run a command, hand a job to a coding agent,
+  write outside ActOS's folders or send words to a website, because such text could be trying to carry your data out.
+- **English, Hindi and Spanish:** Settings > Voice > "English, Hindi or Spanish". Each sentence's language is found
+  by a small extra model (0.5 s) and then heard in that language, with a hint in that language. English wins
+  unless the other language is clearly more likely, because English with an Indian accent is often scored partly
+  as Hindi. Yes and no work in all three ("haan", "हाँ", "sí", "nahi", "नहीं").
+- Fixed: the 6.0 filter for invented video endings would have dropped every Hindi sentence (it looked for a to z).
+
 ## Version 6.0: hearing less that wasn't said
 
 - **Invented video endings:** on background sound Whisper sometimes writes things like "Thanks for watching, please
