@@ -612,6 +612,15 @@ NAME_VARIANTS = {"actos": r"act\s*-?\s*o\.?\s*s|actos|aktos|axos|actus|act\s+us|
                  "nova": r"nova|novah|nover|noba|nava|no\s+va|novak?"}
 
 
+ECHO = re.compile(r"(?:the |this )?assistant is called \w+")
+
+
+def only_echo(text):
+    """True when a wake transcript is nothing but the priming sentence coming back (5.9)."""
+    t = re.sub(r"[^\w\s-]", " ", (text or "").lower())
+    return bool(t.strip()) and not ECHO.sub(" ", t).strip()
+
+
 class WakePhrase:
     """Listens for a spoken phrase, "Hey ActOS" by default, using speech recognition instead of a trained
     wake word model, so any name works without training. Only short bursts of speech are checked,
@@ -659,7 +668,10 @@ class WakePhrase:
         """Returns (heard, rest): whether the phrase was said, and anything said after it."""
         t = re.sub(r"[^\w\s-]", " ", text.lower()).replace("-", " ")
         t = re.sub(r"\s+", " ", t).strip()
-        if "assistant is called" in t:  # the recognizer repeating its priming text on noise: not you
+        # The recognizer repeating its priming text on noise is not you. 5.9: only the echoed sentence is removed; before,
+        # "The assistant is called Nova. Okay Nova, open Firefox" was thrown away whole and your words with it.
+        t = ECHO.sub(" ", t).strip()
+        if not t:
             return False, ""
         m = self.pattern.search(t)
         if m:
@@ -736,7 +748,7 @@ class WakePhrase:
                         self.last_command = ""
                         return True
                     near = re.search(rf"\b({self.greetings.replace('|a|', '|')})\b|{self.name[:3]}", joined.lower())
-                    if near and len(joined) < 60:
+                    if near and len(joined) < 60 and not only_echo(joined):   # 5.9: pure echoes aren't news
                         from .ui import log
                         log("WAKE", f"Not the wake phrase, heard: “{joined}”")   # 3.9: to find missed wake phrases
                     previous, previous_at = heard, now
@@ -798,6 +810,23 @@ PHANTOMS = re.compile(r"^\W*(you|thank you|thanks|thank you for watching|thanks 
                       r"please subscribe|subtitles by.*|\.+)\W*$", re.I)
 
 
+# 5.9: the longer video endings Whisper invents on background sound ("Thanks for watching, please subscribe and hit
+# that like button." was taken as an answer on 16 Dec 2026). A transcript made only of these pieces is not speech.
+PHANTOM_PIECES = re.compile(
+    r"thank(?:s| you)(?: so much)? for watching|(?:please |don'?t forget to |and )*(?:like(?:,)? (?:and|&) )?subscribe"
+    r"(?: to (?:my|the|our) channel)?|(?:and )?(?:hit|smash|click) (?:that|the) (?:like|bell)(?: button| icon)?"
+    r"|(?:i'?ll )?see you (?:in the |all )?next (?:video|time|one)|subtitles by[^.]*|transcribed by[^.]*|amara\.org[^.]*"
+    r"|(?:thank you|thanks)(?: very much| so much)?|bye(?: bye)?|you", re.I)
+FILLER = re.compile(r"\b(?:and|please|so|guys|everyone|everybody|for|the)\b", re.I)
+
+
+def only_phantoms(text):
+    """True when nothing but Whisper's invented video endings is left (5.9)."""
+    rest = PHANTOM_PIECES.sub(" ", text or "")
+    rest = FILLER.sub(" ", rest)
+    return not re.search(r"[A-Za-z0-9]", rest)
+
+
 def _extra_words():
     return [w.strip() for w in os.environ.get("ACT_STT_WORDS", "").split(",") if w.strip()]
 
@@ -844,7 +873,7 @@ def keep_segment(seg, strict=True):
 def clean_transcript(text, prompt=""):
     """Drops what Whisper invents: the lone "You" or "Thank you" on silence, and the vocabulary hint repeated back."""
     text = (text or "").strip()
-    if not text or PHANTOMS.match(text):
+    if not text or PHANTOMS.match(text) or only_phantoms(text):
         return ""
     if echo_of_prompt(text, prompt) or "Words that may come up" in text:
         return ""

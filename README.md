@@ -341,6 +341,16 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.0: hearing less that wasn't said
+
+- **Invented video endings:** on background sound Whisper sometimes writes things like "Thanks for watching, please
+  subscribe and hit that like button." Only the short ones were caught; on 16 Dec a long one was taken as an answer
+  and a task was put off. Transcripts made only of such endings are now ignored; real requests with those words
+  ("remind me to subscribe to the newsletter") still count.
+- **Wake phrase:** when the recognizer repeats its hint sentence ("The assistant is called Nova.") before your
+  words, only the hint is removed; before, your "Okay Nova, ..." was thrown away with it.
+- **Live activity:** pure hint echoes are no longer listed (60 to 150 an hour in a normal room); near misses still are.
+
 ## Version 5.9: a new look
 
 - **New look, same ActOS:** softer cards with depth, a frosted top bar and a floating message bar, the ActOS tick as

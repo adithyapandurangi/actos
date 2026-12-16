@@ -43,3 +43,37 @@ def test_starting_screen_uses_the_same_logo():
 
 def test_filter_chips_keep_their_height_when_lists_are_empty():
     assert ".groupchips{gap:8px;align-self:start;align-items:center}" in LOOK and ".taskcols{align-content:start}" in LOOK
+
+
+# --- 5.9: hearing. The wake hint's echo and Whisper's invented video endings ---
+
+def _wake():
+    from engine.audio import WakePhrase
+    w = WakePhrase.__new__(WakePhrase)
+    w._fixed = "okay nova"
+    w.set_phrase("okay nova")
+    return w
+
+
+def test_video_endings_are_not_taken_as_an_answer():
+    from engine.audio import clean_transcript
+    for phantom in ("Thanks for watching, please subscribe and hit that like button.", "Thank you so much for watching!",
+                    "Please subscribe to the channel.", "Like and subscribe, see you in the next video."):
+        assert clean_transcript(phantom) == "", phantom
+    for real in ("Remind me to subscribe to the newsletter", "Thank you, that's all", "Thanks for watching, now open Firefox"):
+        assert clean_transcript(real) == real, real
+
+
+def test_the_hint_echo_no_longer_hides_a_real_wake_phrase():
+    w = _wake()
+    assert w.match("The assistant is called Nova. Okay Nova, open Firefox.") == (True, "open firefox")
+    assert w.match("The assistant is called Nova. Okay Nova.") == (True, "")
+    assert w.match("The assistant is called Nova.") == (False, "")
+    assert w.match("The assistant is called Nova. The assistant is called Nova.") == (False, "")
+
+
+def test_pure_echoes_are_not_logged_but_near_misses_are():
+    from engine.audio import only_echo
+    assert only_echo("The assistant is called Nova.") and only_echo("The assistant is called Nova. The assistant is called Nova.")
+    assert not only_echo("In Nova.") and not only_echo("The assistant is called Nova. Okay no")
+
