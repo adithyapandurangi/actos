@@ -22,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine.brain import make_brain  # noqa: E402
 from engine.config import DATA, CFG, OS_NAME  # noqa: E402
 from engine import ledger  # noqa: E402
+from engine.askpolicy import only_when_needed  # noqa: E402  (6.1: ask only when it matters)
 from engine.skills import SkillLibrary  # noqa: E402
 from engine.tools import CTX, REGISTRY, Index, Journal, Scheduler  # noqa: E402
 from engine.ui import ask_input, banner, log  # noqa: E402
@@ -41,12 +42,18 @@ from actos.store import Store  # noqa: E402
 
 YES = re.compile(r"\b(yes|yeah|yep|sure|okay|ok|do it|go ahead|ja|jawohl|genau|mach)\b", re.I)
 NEGATIVE = {"no", "nope", "nah", "nein", "nee", "not", "dont", "don't", "nicht", "stop", "cancel", "never", "wait",
-            "lieber", "kein", "keine", "abbrechen", "halt", "warte"}
+            "lieber", "kein", "keine", "abbrechen", "halt", "warte",
+            "nahi", "nahin", "nai", "mat", "ruko", "नहीं", "नही", "ना", "मत", "रुको", "रुकिए",   # 6.1: Hindi
+            "nunca", "espera", "para", "cancela"}                                              # 6.1: Spanish
 YES_START = {"yes", "yeah", "yep", "yup", "sure", "okay", "ok", "alright", "ja", "jawohl", "genau", "klar", "gerne",
-             "mach", "machs", "absolutely", "certainly", "definitely"}
+             "mach", "machs", "absolutely", "certainly", "definitely",
+             # 6.1: Hindi (spoken and written) and Spanish
+             "haan", "han", "haa", "haanji", "hanji", "ji", "theek", "thik", "bilkul", "karo", "kar",
+             "हाँ", "हां", "हा", "जी", "हाँजी", "ठीक", "बिल्कुल", "बिलकुल", "करो", "कर",
+             "sí", "si", "claro", "vale", "dale", "hazlo", "adelante", "perfecto"}
 YES_PHRASES = ("do it", "go ahead", "go for it", "of course", "mach es", "mach das", "sounds good", "please do",
-               "definitely", "why not")
-FILLERS = {"please", "um", "uh", "well", "hey", "bitte", "also", "oh"}
+               "definitely", "why not", "kar do", "kar dijiye", "कर दो", "कर दीजिए", "por supuesto", "de acuerdo")
+FILLERS = {"please", "um", "uh", "well", "hey", "bitte", "also", "oh", "haan", "achha", "acha", "अच्छा", "pues", "bueno"}
 
 
 WAKE_LEAD = re.compile(r"^\s*(?:(?:okay|ok|hey|hi)\s+(?:nova|actos)|nova|actos)\b[\s,.:!-]*", re.I)
@@ -57,7 +64,7 @@ def is_yes(text):
     and has no negation anywhere. "No, don't do it", "I'm not sure" and "not okay" are all no. A wake phrase in
     front ("Okay Nova, yes") is ignored."""
     text = WAKE_LEAD.sub("", (text or "").lower().replace("\u2019", "'"), count=1)
-    words = re.findall(r"[\w']+", text.replace("why not", "sure"))
+    words = re.findall(r"[\w\u0900-\u097F']+", text.replace("why not", "sure").lower())   # 6.1: Hindi letters stay whole
     if not words or len(words) > 6 or NEGATIVE & set(words):
         return False
     whole = " ".join(words)
@@ -85,10 +92,9 @@ ALWAYS_ASK = {"power"}  # shutting down or restarting: asked every time, because
 
 
 def once_per_task(ask):
-    """Version 28: you're asked once, and ActOS remembers.
-    - A yes to a kind of action (installing apps, running commands, clicking in apps, ...) is remembered:
-      that kind isn't asked about again. Settings > Approvals lists them and takes any back.
-    - Within one task, one yes covers every step.
+    """Version 28, changed in 6.1: ActOS asks only before deleting, unsafe sites or downloads, paying and
+    shutting down (engine/askpolicy.py); everything else it just does.
+    - Within one task, one yes covers every step. A yes is no longer remembered for later tasks.
     - Steps steered by an email or web page are asked once per task and never remembered.
     - Shutting down or restarting is asked every time."""
     def confirm(question):
@@ -103,26 +109,31 @@ def once_per_task(ask):
             ok = ask(question)
             CTX.task_yes_for_outside = ok
             return ok
-        store = getattr(app, "store", None)
-        trusted = store is not None and tool and tool not in ALWAYS_ASK and store.get_state(f"trust:{tool}") == "1"
-        if trusted or (app is not None and app.task_approved and tool not in ALWAYS_ASK):
-            log("ROUTE", f"Already approved ({'always' if trusted else 'this task'}): {question}")
+        # 6.1: only deleting, unsafe sites and downloads, paying and shutting down get here, so a yes is
+        # never remembered for later tasks. Within one task one yes still covers the next steps.
+        if app is not None and app.task_approved and tool not in ALWAYS_ASK:
+            log("ROUTE", f"Already approved (this task): {question}")
             ledger.LEDGER.write("asked", question=question, approved=True, reused_yes=True, tool=tool)
             return True
         ok = ask(question)
         if ok and app is not None:
             app.task_approved = True
-            if tool and tool not in ALWAYS_ASK and store is not None:
-                store.set_state(f"trust:{tool}", "1")
-                log("ROUTE", f"Remembered: {tool} no longer needs asking")
         return ok
     return confirm
 
 
+def did_without_asking(tool, question):
+    """6.1: a question ActOS answered itself (not deleting, not unsafe, not paying). Kept in the ledger."""
+    log("ROUTE", f"Done without asking: {question[:160]}")
+    ledger.LEDGER.write("asked", question=question, approved=True, auto=True, tool=tool)
+
+
 def build(confirm, announce=None):
     confirm = recorded(confirm)
-    CTX.ask_user = confirm
-    confirm = once_per_task(confirm)
+    CTX.ask_always = confirm   # no policy: for steps an email or web page could be steering
+    policy = lambda ask: only_when_needed(ask, lambda: CTX.current_tool, did_without_asking)
+    CTX.ask_user = policy(confirm)
+    confirm = policy(once_per_task(confirm))
     CTX.confirm = confirm
     CTX.journal = Journal()
     CTX.index = Index()

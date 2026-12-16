@@ -36,7 +36,8 @@ class Context:
     skills = None
     conversation = None     # function() -> list of {"who": "you"/"actos", "text"}: the shared conversation
     rag = None              # the retrieval store (engine/rag.py)
-    ask_user = None         # function(question) -> bool that always asks, never reuses an earlier yes
+    ask_user = None         # function(question) -> bool that never reuses an earlier yes (6.1: still only asks when it matters)
+    ask_always = None       # 6.1: function(question) -> bool that really asks: for steps outside material could steer
     confidential = False    # confidential material (ACT_CONFIDENTIAL_WORDS) is in this request: nothing goes to a cloud service
     confidential_yes = False   # you said yes once in this task to running a confidential project's program
     request_text = ""       # what you asked in this request (to tell your own sites from a page's)
@@ -63,6 +64,7 @@ GUARDED = {"delegate_coding_agent", "run_command", "write_file", "append_file", 
            "complete_task", "dismiss_task", "rate_priority", "focus_mode"}
 
 
+from .askpolicy import needs_asking, unsafe_url  # noqa: E402  (6.1)
 CTX = Context()
 REGISTRY = {}
 
@@ -1292,6 +1294,21 @@ def _outside_network_question(name, args):
     return not host or host not in (getattr(CTX, "request_text", "") or "").lower()
 
 
+def _unsafe_address(name, args):
+    """6.1: an unsafe web address or a program download is asked about every time."""
+    key = NETWORK_TOOLS.get(name)
+    if not key or key == "query":
+        return None
+    value = str(args.get(key, ""))
+    if not unsafe_url(value) or (name == "open_website" and " " in value.strip()):
+        return None
+    ask = CTX.ask_always or CTX.ask_user or CTX.confirm
+    if ask and ask(f"This address could be unsafe (malware or a fake site): {value}. Should I open it?"):
+        CTX.approved_call = True
+        return None
+    return "not approved: the address could be unsafe"
+
+
 def guard(name, args):
     """While a request works with outside material (an email, a web page), a step that changes something
     is asked about once for the whole task (version 28: no longer every step). Remembered approvals don't
@@ -1299,7 +1316,11 @@ def guard(name, args):
     refused = _confirm_corrected_path(name, args)
     if refused:
         return refused
-    if not CTX.untrusted or (name not in GUARDED and not _outside_network_question(name, args)):
+    refused = _unsafe_address(name, args)
+    if refused:
+        return refused
+    network = _outside_network_question(name, args)
+    if not CTX.untrusted or (name not in GUARDED and not network):
         return None
     if CTX.task_yes_for_outside:
         return None
@@ -1307,7 +1328,13 @@ def guard(name, args):
         return None  # a new file in Documents or ActOS's folders can be undone; it's how drafts are saved
     question = (f"Careful: this step comes from {CTX.untrusted}, which I can't fully trust. "
                 f"{describe_call(name, args, full=True)}. Should I do it?")
-    ask = CTX.ask_user or CTX.confirm
+    # 6.1: steered steps that could carry your data out or overwrite a file (a command, a coding agent, a web
+    # address with words in it, writing outside ActOS's folders) are always asked; the rest only when they
+    # delete, pay or go to an unsafe site
+    steerable = network or name in ("run_command", "delegate_coding_agent", "write_file", "append_file", "move_file")
+    if not steerable and not needs_asking(name, question):
+        return None
+    ask = (CTX.ask_always if steerable else None) or CTX.ask_user or CTX.confirm
     if ask and ask(question):
         CTX.approved_call = True
         CTX.task_yes_for_outside = True

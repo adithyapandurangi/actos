@@ -5,7 +5,7 @@ screen      take a screenshot and understand it (vision model, or text recogniti
 apps        read the open window's buttons and fields, click them, fill them, type and press keys
 system      Wi-Fi, Bluetooth, brightness, battery, installing and removing apps, updates, restart and shutdown
 
-Risky actions (installing, removing, updating, shutting down) always ask first.
+6.1: only removing, unsafe downloads, paying and shutting down ask first; installing and updating just happen.
 """
 import base64
 import html

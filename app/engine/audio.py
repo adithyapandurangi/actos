@@ -824,7 +824,7 @@ def only_phantoms(text):
     """True when nothing but Whisper's invented video endings is left (5.9)."""
     rest = PHANTOM_PIECES.sub(" ", text or "")
     rest = FILLER.sub(" ", rest)
-    return not re.search(r"[A-Za-z0-9]", rest)
+    return not re.search(r"[^\W_]", rest)   # 6.1: any letter counts (Hindi, Spanish), not only a to z
 
 
 def _extra_words():
@@ -877,6 +877,8 @@ def clean_transcript(text, prompt=""):
         return ""
     if echo_of_prompt(text, prompt) or "Words that may come up" in text:
         return ""
+    if any(text.strip(" .।") == h.strip(" .।") for h in HINTS.values()):
+        return ""   # 6.1: the Hindi or Spanish hint repeated back
     return text
 
 
@@ -912,6 +914,23 @@ def keep_recording(audio, text, verdict, **info):
         log("ERROR", f"keeping the recording: {str(e)[:80]}")
 
 
+# 6.1: speaking in several languages. "en+hi+es" finds the language of each sentence among these three.
+SPEECH_SETS = {"en+hi+es": ("en", "hi", "es")}
+# A hint in the language itself, so Hindi comes out in Hindi letters and Spanish with its accents
+HINTS = {"hi": "ठीक है नोवा, मेरा ईमेल खोलो और आज के काम बताओ।",
+         "es": "Vale Nova, abre mi correo y dime las tareas de hoy."}
+
+
+def pick_language(probs, allowed):
+    """The most likely of the allowed languages. English wins unless another one is clearly more likely
+    (twice as likely): English spoken with an Indian accent is often scored partly as Hindi."""
+    p = dict(probs)
+    best = max(allowed, key=lambda code: p.get(code, 0.0))
+    if best != "en" and "en" in allowed and p.get(best, 0.0) < 2 * p.get("en", 0.0):
+        return "en"
+    return best
+
+
 class Ears:
     def __init__(self):
         from faster_whisper import WhisperModel
@@ -928,6 +947,18 @@ class Ears:
             self.model = WhisperModel("small", device="cpu", compute_type="int8", download_root=root)
             self.size = "small"
 
+    def detector(self):
+        """6.1: the tiny multilingual model finds the language in about 0.5 s (the main model took 2.6 s).
+        If it isn't on the laptop, the main model does it."""
+        if getattr(self, "_detector", None) is None:
+            from faster_whisper import WhisperModel
+            try:
+                self._detector = WhisperModel("tiny", device="cpu", compute_type="int8",
+                                              download_root=str(MODELS / "whisper"), local_files_only=True)
+            except Exception:
+                self._detector = self.model
+        return self._detector
+
     def transcribe(self, audio, strict=True):
         """Version 27: the voice filter (VAD) is gentle instead of strict, because it was removing soft words;
         beam search 5 instead of 1 for fewer misheard words; quiet speech is levelled out first.
@@ -935,16 +966,26 @@ class Ears:
         answer to a question: strict=False); the hint repeated back is never taken as speech."""
         audio = level_out(denoise(audio))
         lang = CFG.get("speech_language") or CFG["language"]
-        prompt = vocabulary_prompt() if os.environ.get("ACT_STT_VOCABULARY", "1") != "0" else None
+        sound = audio.astype(np.float32) / 32768.0
+        allowed = SPEECH_SETS.get(lang)
+        if allowed:   # 6.1: several languages: find out which one this sentence is in
+            try:
+                _, _, probs = self.detector().detect_language(sound)
+                lang = pick_language(probs, allowed)
+            except Exception:
+                lang = allowed[0]
+        prompt = None
+        if os.environ.get("ACT_STT_VOCABULARY", "1") != "0":
+            prompt = HINTS.get(lang) or vocabulary_prompt()
         segments, _ = self.model.transcribe(
-            audio.astype(np.float32) / 32768.0, language=None if lang == "auto" else lang,
+            sound, language=None if lang == "auto" else lang,
             beam_size=int(os.environ.get("ACT_BEAM", "5")), condition_on_previous_text=False,
             initial_prompt=prompt,
             vad_filter=strict, vad_parameters={"threshold": 0.25, "min_silence_duration_ms": 1200, "speech_pad_ms": 500})
         segments = list(segments)
         kept = [s for s in segments if keep_segment(s, strict)]
         text = " ".join(s.text.strip() for s in kept).strip()
-        self.last_info = {"segments": len(segments), "dropped": len(segments) - len(kept),
+        self.last_info = {"language": lang, "segments": len(segments), "dropped": len(segments) - len(kept),
                           "no_speech": [round(getattr(s, "no_speech_prob", 0) or 0, 2) for s in segments],
                           "logprob": [round(getattr(s, "avg_logprob", 0) or 0, 2) for s in segments]}
         cleaned = clean_transcript(text, prompt or "")

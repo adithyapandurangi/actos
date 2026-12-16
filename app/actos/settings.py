@@ -397,7 +397,8 @@ def connect_calendar(app, urls):
     return True, f"Connected: {len(events)} appointments in the next two weeks."
 
 
-SPEECH_LANGUAGES = {"en": "English", "de": "Deutsch", "auto": "Automatic (English or German)"}
+SPEECH_LANGUAGES = {"en+hi+es": "English, Hindi or Spanish (found out each time)", "en": "English", "hi": "हिन्दी (Hindi)",
+                    "es": "Español (Spanish)", "de": "Deutsch", "auto": "Automatic (English or German)"}
 LISTEN_MODES = {"wake": "Only after the wake phrase",
                 "always": "Always, without the wake phrase: only your voice, only when you talk to ActOS"}
 
