@@ -341,6 +341,16 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 5.9: a new look
+
+- **New look, same ActOS:** softer cards with depth, a frosted top bar and a floating message bar, the ActOS tick as
+  the logo, gradient Talk and Yes buttons, coloured labels in the activity list, clearer task cards (overdue and
+  "now" get a side stripe), and a calmer dark theme. Every button, list and action works as before.
+- Narrow windows and phones no longer scroll sideways.
+- Tests: a test run no longer downloads brains. Until now about six requests per run reached the real Ollama and
+  slowly downloaded gpt-oss:20b over Wi-Fi in the background. The test setup now refuses every brain download or
+  removal and writes down which test tried.
+
 ## Version 5.8: brains leave memory sooner
 
 - **Memory:** how long a brain stays in memory after its last use is one setting, ACT_KEEP_ALIVE (fast brain, memory

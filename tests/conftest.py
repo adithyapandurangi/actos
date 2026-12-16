@@ -70,3 +70,33 @@ def _daytime(request, monkeypatch):
         return
     monkeypatch.setenv("ACT_QUIET_FROM", "03:00")
     monkeypatch.setenv("ACT_QUIET_UNTIL", "03:00")
+
+
+# 5.9: no test may download or delete a real brain. Until 5.9 about six requests per run reached the real Ollama and
+# downloaded gpt-oss:20b (13.8 GB) over the laptop's Wi-Fi, from download threads that kept running after their test.
+# So this guard holds for the whole test run, not per test. Tests that want a download stub requests themselves.
+BLOCKED_LOG = Path(os.environ["ACT_DATA"]) / "blocked-ollama-calls.txt"
+_CURRENT = {"test": "(between tests)"}
+
+
+def _guard_real_brains():
+    import requests.sessions
+    real = requests.sessions.Session.request
+
+    def guarded(self, method, url, *a, **k):
+        if any(p in str(url) for p in ("/api/pull", "/api/delete", "/api/create", "/api/push", "/api/copy")):
+            with open(BLOCKED_LOG, "a") as f:
+                f.write(f"{_CURRENT['test']} {method} {url}\n")
+            raise requests.exceptions.ConnectionError("tests never download or delete real brains")
+        return real(self, method, url, *a, **k)
+    requests.sessions.Session.request = guarded
+
+
+_guard_real_brains()
+
+
+@pytest.fixture(autouse=True)
+def _name_the_running_test(request):
+    _CURRENT["test"] = request.node.nodeid
+    yield
+    _CURRENT["test"] = f"(after {request.node.nodeid})"

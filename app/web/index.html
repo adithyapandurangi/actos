@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f6fb">
+<meta name="theme-color" content="#f3f5fb">
 <title>ActOS</title>
 <style>
 :root{
@@ -236,13 +236,208 @@ body.dropping .app{outline:3px dashed var(--accent);outline-offset:-10px}
   .orb.working{transform:none}
   button:active:not(:disabled){transform:none}
 }
+
+/* ==========================================================================================
+   5.9: the new look. Only colours, shapes, depth and motion; every button, list and action is
+   the same as before. Everything below overrides the older styles above.
+   ========================================================================================== */
+:root{
+  --bg:#070b16; --bg2:#0d1424; --card:#0f1729; --card2:#16213a; --line:rgba(148,170,220,.14); --field-line:#3b4c70;
+  --text:#eef2fb; --muted:#93a1bf; --accent:#6fd6c6; --purple:#a998ff; --warn:#ff9a7a; --ok:#6fd6c6;
+  --grad:linear-gradient(135deg,#9b87ff 0%,#7ba8ec 55%,#4fc7b6 100%);
+  --glow1:#2a1f6b; --glow2:#0b4a4f; --glow3:#1a2f6e;
+  --you:linear-gradient(135deg,#4b3fa8,#2f5f9e); --you-fg:#f4f6ff;
+  --cloud-bg:rgba(169,152,255,.16); --cloud-fg:#cfc4ff; --talk-off:#243049;
+  --glass:rgba(15,23,41,.62); --glass-line:rgba(160,180,230,.12);
+  --shadow-sm:0 1px 2px rgba(0,0,0,.35),0 1px 1px rgba(0,0,0,.2);
+  --shadow-md:0 10px 30px -12px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.25);
+  --shadow-lg:0 24px 60px -20px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.3);
+  --hi:inset 0 1px 0 rgba(255,255,255,.05);
+  --r:20px; --r-s:14px;
+  --font:"Inter","Ubuntu","Cantarell","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+:root[data-theme="light"]{
+  --bg:#f3f5fb; --bg2:#f1f4fa; --card:#ffffff; --card2:#f3f5fb; --line:rgba(23,33,58,.09); --field-line:#c3cbdb;
+  --text:#121a2f; --muted:#5a6680; --accent:#127566; --purple:#5a43d6; --warn:#b6421c; --ok:#127566;
+  --glow1:#e5ddff; --glow2:#d3f3ee; --glow3:#dbe7ff;
+  --you:linear-gradient(135deg,#5a43d6,#3b6fc7); --you-fg:#ffffff;
+  --cloud-bg:#efeaff; --cloud-fg:#4f39c9; --talk-off:#e3e8f1;
+  --glass:rgba(255,255,255,.72); --glass-line:rgba(23,33,58,.08);
+  --shadow-sm:0 1px 2px rgba(18,26,47,.06),0 1px 1px rgba(18,26,47,.04);
+  --shadow-md:0 12px 32px -14px rgba(32,40,80,.22),0 2px 6px rgba(18,26,47,.05);
+  --shadow-lg:0 26px 60px -22px rgba(40,40,110,.28),0 6px 16px rgba(18,26,47,.06);
+  --hi:inset 0 1px 0 rgba(255,255,255,.9);
+}
+html,body{
+  background:
+    radial-gradient(900px 520px at 6% -8%,var(--glow1) 0%,transparent 62%),
+    radial-gradient(800px 520px at 104% 4%,var(--glow2) 0%,transparent 58%),
+    radial-gradient(1000px 600px at 50% 120%,var(--glow3) 0%,transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  font-feature-settings:"cv11","ss01";
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:color-mix(in srgb,var(--purple) 30%,transparent)}
+/* thin, quiet scrollbars */
+*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 30%,transparent);border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--muted) 55%,transparent)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- top bar: a frosted strip */
+.top{margin:14px 24px 6px;padding:10px 12px 10px 14px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-line);
+  box-shadow:var(--shadow-md),var(--hi);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);gap:14px}
+.brand{font-size:18px;letter-spacing:-.2px}
+.brand small{font-size:12px;opacity:.9}
+.logo{width:38px;height:38px;border-radius:12px;box-shadow:0 6px 16px -6px rgba(123,120,240,.7),inset 0 1px 0 rgba(255,255,255,.35);position:relative;overflow:hidden}
+.logo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.3),transparent 55%)}
+.logo svg{width:60%;height:60%;position:relative;z-index:1}
+.status{background:var(--card2);border-color:var(--line);box-shadow:var(--hi);padding:6px 8px 6px 14px;font-size:14px}
+.orb{width:10px;height:10px;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.orb.off{box-shadow:none}
+.brainbadge{font-weight:600;padding:4px 10px;background:var(--card);border:1px solid var(--line)}
+.meter{width:110px;height:6px;background:color-mix(in srgb,var(--muted) 18%,transparent)}
+.meter i{border-radius:9px}
+.themebtn{width:38px;height:38px;background:var(--card2);border-color:var(--line);box-shadow:var(--hi)}
+.themebtn:hover{transform:rotate(-12deg)}
+.clock{color:var(--text);opacity:.75;font-weight:600}
+.tabs{background:var(--card2);border-color:var(--line);padding:4px;border-radius:14px;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+.tabs button{padding:8px 16px;border-radius:10px;font-weight:600;letter-spacing:.1px}
+.tabs button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow-sm),var(--hi)}
+.stopbtn{border-color:color-mix(in srgb,var(--warn) 60%,transparent)}
+
+/* ---------- cards: soft depth instead of hard lines */
+.main{gap:18px;padding:12px 24px 0}
+.col{gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--shadow-md),var(--hi)}
+:root[data-theme="light"] .card{box-shadow:var(--shadow-md),var(--hi)}
+.ch{font-size:12px;letter-spacing:1px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.ch::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--grad);flex:none}
+.taskcol .ch::before{display:none}
+
+/* ---------- the question card: a glowing gradient edge */
+.question{position:relative;border:1px solid transparent;
+  background:linear-gradient(var(--card),var(--card)) padding-box,
+             linear-gradient(135deg,color-mix(in srgb,var(--purple) 70%,transparent),color-mix(in srgb,var(--accent) 60%,transparent)) border-box;
+  box-shadow:0 20px 50px -24px color-mix(in srgb,var(--purple) 55%,transparent),var(--shadow-md)}
+.question::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(600px 160px at 0% 0%,color-mix(in srgb,var(--purple) 12%,transparent),transparent 70%),
+             radial-gradient(500px 160px at 100% 100%,color-mix(in srgb,var(--accent) 10%,transparent),transparent 70%)}
+.question>*{position:relative}
+.question p{font-size:21px;letter-spacing:-.2px}
+.chip{padding:10px 18px;background:var(--card2);border-color:var(--line);box-shadow:var(--hi)}
+.chip:hover{transform:translateY(-1px)}
+.chip.primary{background:var(--grad);border-color:transparent;color:#0b1220;box-shadow:0 8px 20px -10px color-mix(in srgb,var(--purple) 80%,transparent)}
+:root[data-theme="light"] .chip.primary{background:linear-gradient(135deg,#5a43d6,#2f7fb7 60%,#127566);color:#fff}
+.chip.primary:hover{box-shadow:0 12px 26px -10px color-mix(in srgb,var(--purple) 90%,transparent)}
+.detail .excerpt{background:var(--card2);border-color:var(--line);border-radius:12px}
+
+/* ---------- conversation */
+.chat{gap:12px;padding:6px 6px 6px 2px}
+.msg{padding:12px 16px;border-radius:18px;line-height:1.5;box-shadow:var(--shadow-sm)}
+.msg.you{background:var(--you);color:var(--you-fg);border-bottom-right-radius:6px;box-shadow:0 10px 24px -14px rgba(80,70,200,.8)}
+.msg.you time{color:color-mix(in srgb,var(--you-fg) 70%,transparent)}
+.msg.actos{background:var(--card2);border:1px solid var(--line);border-bottom-left-radius:6px}
+@keyframes in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.msg{animation:in .28s var(--ease)}
+.empty b{font-size:24px;letter-spacing:-.3px}
+
+/* ---------- today and tasks */
+.list{gap:10px}
+.item{background:var(--card2);border:1px solid var(--line);border-radius:var(--r-s);padding:12px 14px;position:relative;
+  transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s ease}
+.item[data-id]:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);border-color:color-mix(in srgb,var(--purple) 30%,var(--line))}
+.item.now{border-color:color-mix(in srgb,var(--accent) 70%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.item.overdue::before,.item.now::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--warn)}
+.item.now::before{background:var(--accent)}
+.item .when{color:var(--accent);font-weight:700}
+.item .t{font-weight:600;letter-spacing:-.1px}
+.tick{width:32px;height:32px;background:var(--card);border-color:var(--line);box-shadow:var(--shadow-sm)}
+.tick.yes:hover{box-shadow:0 6px 14px -6px var(--ok)}
+.tick.no:hover{box-shadow:0 6px 14px -6px var(--warn)}
+.tag{background:var(--card);border:1px solid var(--line);font-weight:600}
+.tag.nowtag{border-color:transparent}
+.groupchips{gap:8px;align-self:start;align-items:center}
+.taskcols{align-content:start}
+.groupchips button{background:var(--card2);border-color:var(--line);box-shadow:var(--hi)}
+.groupchips button.on{background:var(--text);color:var(--card);border-color:var(--text)}
+.grouphead{letter-spacing:1px}
+.laterhead .clearg{background:var(--card);border:1px solid var(--line);border-radius:999px}
+#undobar{background:var(--glass);border-color:var(--glass-line);box-shadow:var(--shadow-lg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+
+/* ---------- activity */
+.step{border-bottom:1px solid var(--line);padding:8px 6px;border-radius:8px;align-items:baseline}
+.step:hover{background:color-mix(in srgb,var(--card2) 70%,transparent)}
+.step .k{display:inline-block;justify-self:start;font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:999px;
+  background:color-mix(in srgb,var(--purple) 14%,transparent)}
+.step .k.Problem{background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.step .k.Result{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.step .k.Cloud{background:var(--cloud-bg)}
+
+/* ---------- composer: a floating bar */
+.composer{margin:14px 24px 18px;padding:10px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-line);
+  box-shadow:var(--shadow-lg),var(--hi);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4)}
+.composer input{background:transparent;border:0;padding:12px 8px;font-size:16px}
+.composer input:focus{outline:none;box-shadow:none}
+.composer:focus-within{border-color:color-mix(in srgb,var(--purple) 50%,transparent);box-shadow:var(--shadow-lg),0 0 0 4px color-mix(in srgb,var(--purple) 16%,transparent)}
+.talk{width:52px;height:52px;background:var(--grad);color:#0b1220;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--purple) 80%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+.talk.live{box-shadow:0 0 0 4px color-mix(in srgb,var(--purple) 35%,transparent),0 10px 24px -8px color-mix(in srgb,var(--purple) 80%,transparent);animation:livering 1.8s ease-in-out infinite}
+@keyframes livering{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--purple) 35%,transparent),0 10px 24px -8px rgba(120,100,240,.6)}50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--purple) 10%,transparent),0 10px 24px -8px rgba(120,100,240,.6)}}
+.talk.rec{background:var(--warn);color:#fff}
+.talk.off{background:var(--talk-off);color:var(--muted);box-shadow:none;animation:none}
+.talk.clip{width:44px;height:44px;background:var(--card2);border-color:var(--line);color:var(--muted)}
+.talk.clip:hover{color:var(--text)}
+.btn{padding:11px 18px;background:var(--card2);border-color:var(--line);box-shadow:var(--hi)}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--text);color:var(--card);border-color:var(--text);box-shadow:var(--shadow-sm)}
+body.dropping .app{outline-color:var(--purple)}
+
+/* ---------- pages, settings, forms */
+.page{padding:12px 24px 24px}
+.settings{gap:22px}
+.snav{gap:2px;padding:8px;border-radius:var(--r);background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--shadow-md);align-self:start;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.snav button{position:relative;padding:10px 14px 10px 18px;border-radius:11px}
+.snav button.on{background:var(--card2);color:var(--text);box-shadow:var(--hi)}
+.snav button.on::before{content:"";position:absolute;left:6px;top:11px;bottom:11px;width:3px;border-radius:3px;background:var(--grad)}
+.snav button:hover:not(.on){background:color-mix(in srgb,var(--card2) 60%,transparent)}
+input,textarea,select{background:var(--card2);border-color:var(--field-line);border-radius:12px;transition:border-color .15s ease,box-shadow .15s ease}
+input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 4px color-mix(in srgb,var(--purple) 16%,transparent);outline:none}
+:focus-visible{outline-color:var(--purple)}
+.guide{background:var(--card2);border-color:var(--line);border-radius:14px}
+.kv div:nth-child(odd){font-weight:600}
+.code{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.qr{box-shadow:var(--shadow-md)}
+.pair{padding:28px;border-radius:24px;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--shadow-lg);backdrop-filter:blur(18px)}
+
+.app{grid-template-columns:minmax(0,1fr)}
+.top,.composer,.main{min-width:0}
+@media (max-width:860px){
+  .top{margin:8px 10px 4px;padding:8px 10px;border-radius:18px}
+  .tabs button{padding:9px 10px}
+  .main{padding:8px 12px 0}
+  .composer{margin:8px 10px 10px;padding:8px}
+  .page{padding:8px 12px 16px}
+  .snav{padding:6px}
+  .snav button.on::before{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .talk.live{animation:none}
+  .item[data-id]:hover,.chip:hover,.btn:hover,.themebtn:hover{transform:none}
+}
+@supports not (color:color-mix(in srgb,red 50%,blue)){
+  .question{border:1px solid var(--purple)}
+}
 </style>
 </head>
 <body>
 <a class="skip" id="skip" href="#main">Skip to content</a>
 <div class="app" id="app">
   <header class="top">
-    <h1 class="brand"><span class="logo" aria-hidden="true">A</span><span>ActOS<small>Your smart personal assistant</small></span></h1>
+    <h1 class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path d="M39 63.5 L56.5 81 L90 46.5" fill="none" stroke="#0b1220" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ActOS<small>Your smart personal assistant</small></span></h1>
     <div class="status"><span class="orb" id="orb" aria-hidden="true"></span><span id="statusText" role="status" aria-live="polite">Connecting…</span><span class="brainbadge" id="brain">local</span><button type="button" class="stopbtn" id="stopbtn" hidden title="Stop">Stop</button></div>
     <div class="spacer"></div>
     <div class="mic"><span id="micName">Microphone</span><div class="meter" aria-hidden="true"><i id="meter"></i></div></div>
@@ -311,7 +506,7 @@ body.dropping .app{outline:3px dashed var(--accent);outline-offset:-10px}
 </div>
 
 <div class="pair" id="pair" hidden>
-  <div class="logo" aria-hidden="true" style="margin:0 auto 14px;width:56px;height:56px;font-size:26px">A</div>
+  <div class="logo" aria-hidden="true" style="margin:0 auto 14px;width:56px;height:56px"><svg viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path d="M39 63.5 L56.5 81 L90 46.5" fill="none" stroke="#0b1220" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <h2>Connect to ActOS</h2>
   <p class="help">On your computer, open ActOS → Settings → Phone, and enter the 6-digit code shown there.</p>
   <input id="pcode" inputmode="numeric" maxlength="6" placeholder="000000" aria-label="6-digit pairing code" autocomplete="one-time-code">
@@ -436,7 +631,7 @@ function applyTheme(theme) {
   }
   root.dataset.theme = theme === "dark" ? "dark" : "light";
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === "dark" ? "#0b1220" : "#f4f6fb";
+  if (meta) meta.content = theme === "dark" ? "#070b16" : "#f3f5fb";
 }
 // 4.1: Automatic (dark from 19:00, light from 07:00), then always light, then always dark
 const themeNames = {auto: "automatic (dark in the evening)", light: "always light", dark: "always dark"};
@@ -956,7 +1151,7 @@ async function showAbout() {
     ["Used", a.usage ? `on ${a.usage.days_used_14} of the last 14 days · ${a.usage.requests_14} requests · ${a.usage.tasks_done_14} tasks done` : "–"],
     ["Searchable memory", `${a.memory_items || 0} pieces (conversations, letters, emails, facts)`],
     ["Your data", a.data], ["System", a.system + " · Python " + a.python]];
-  $("about").innerHTML = `<div class="row" style="gap:16px;margin-bottom:14px"><div class="logo" aria-hidden="true" style="width:64px;height:64px;font-size:30px;border-radius:18px">A</div>
+  $("about").innerHTML = `<div class="row" style="gap:16px;margin-bottom:14px"><div class="logo" aria-hidden="true" style="width:64px;height:64px;border-radius:18px"><svg viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path d="M39 63.5 L56.5 81 L90 46.5" fill="none" stroke="#0b1220" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div><h2 style="margin:0">${esc(a.name)} ${esc(a.version)}</h2><div class="help">${esc(a.tagline)}</div></div></div>
     <div class="kv">${rows.map(([k, v]) => `<div>${k}</div><div>${esc(v)}</div>`).join("")}</div>
     <div class="row" style="margin-top:16px"><button class="btn primary" id="ucheck">Check for updates</button><span class="result" id="ures" role="status"></span></div>
