@@ -55,6 +55,9 @@ CFG = {
     "listen_mode": _env("LISTEN_MODE", "wake"),   # 3.9: "wake" (Hey ActOS) or "always" (only Sam's voice, no wake word)
     "follow_up_seconds": float(_env("FOLLOW_UP", "10")),   # 3.6: more time to go on talking without the wake word
     # 4.2 memory guard (the laptop froze with 3 GB free; a 4B brain had grown to 9 GB)
+    # 5.8: how long a brain stays in memory after its last use. Short frees RAM sooner; the next answer then waits a
+    # few seconds while the brain loads again.
+    "keep_alive": _env("KEEP_ALIVE", "30m"),
     "keep_alive_large": _env("KEEP_ALIVE_LARGE", "10m"),   # how long the large brain stays loaded after its last use
     "mem_guard": _env("MEM_GUARD", "1") != "0",            # 0 switches the memory guard off
     "mem_min_mb": int(_env("MEM_MIN_MB", "1500")),         # below this much free memory, idle brains are unloaded

@@ -95,7 +95,7 @@ class Ollama:
         big = is_big(self.model)
         body = {"model": self.model, "messages": messages, "stream": bool(stream_thinking),
                 # 4.2: a big brain used to stay for 4 hours and filled the memory: now 10 minutes (ACT_KEEP_ALIVE_LARGE)
-                "keep_alive": CFG["keep_alive_large"] if big else "30m",
+                "keep_alive": CFG["keep_alive_large"] if big else CFG["keep_alive"],
                 "options": {"temperature": temperature, "num_ctx": self.num_ctx, "num_predict": num_predict}}
         if tools:
             body["tools"] = tools

@@ -152,13 +152,17 @@ fi
 # to 8 bits with flash attention, keep the model loaded, and allow the small search model
 # to run next to it on the processor.
 sudo mkdir -p /etc/systemd/system/ollama.service.d
-sudo tee /etc/systemd/system/ollama.service.d/actos.conf >/dev/null <<'EOF2'
+# 5.8: how long a brain stays in memory: ACT_KEEP_ALIVE from actos.env, else the value already set here, else 30m
+KEEP="$(grep -E '^ACT_KEEP_ALIVE=' /etc/actos/actos.env 2>/dev/null | cut -d= -f2- | sed 's/#.*//' | tr -d '" ' || true)"
+[ -z "$KEEP" ] && KEEP="$(grep -oE 'OLLAMA_KEEP_ALIVE=[^"]+' /etc/systemd/system/ollama.service.d/actos.conf 2>/dev/null | cut -d= -f2 || true)"
+KEEP="${KEEP:-30m}"
+sudo tee /etc/systemd/system/ollama.service.d/actos.conf >/dev/null <<EOF2
 [Service]
 Environment="OLLAMA_FLASH_ATTENTION=1"
 Environment="OLLAMA_KV_CACHE_TYPE=q8_0"
 Environment="OLLAMA_MAX_LOADED_MODELS=2"
 Environment="OLLAMA_NUM_PARALLEL=1"
-Environment="OLLAMA_KEEP_ALIVE=30m"
+Environment="OLLAMA_KEEP_ALIVE=$KEEP"
 EOF2
 sudo systemctl daemon-reload
 sudo systemctl enable --now ollama || true

@@ -63,7 +63,7 @@ def ask_brain(text, timeout=20):
     try:
         r = requests.post(CFG["ollama_url"] + "/api/generate", timeout=timeout, json={
             "model": CFG["local_model"], "prompt": PROMPT.format(text=text.replace('"', "'")[:400]), "stream": False,
-            "keep_alive": "30m", "options": {"temperature": 0, "num_predict": 4}})
+            "keep_alive": CFG["keep_alive"], "options": {"temperature": 0, "num_predict": 4}})
         answer = r.json().get("response", "").strip().upper()
         if "ASSISTANT" in answer:
             return True

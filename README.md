@@ -341,6 +341,14 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 5.8: brains leave memory sooner
+
+- **Memory:** how long a brain stays in memory after its last use is one setting, ACT_KEEP_ALIVE (fast brain, memory
+  and vision helpers; default 30m) and ACT_KEEP_ALIVE_LARGE (large brain, default 10m). Before, ActOS asked for
+  30 minutes in every request, whatever Ollama was set to. With 1m the RAM is free a minute after you stop
+  talking; the first answer after a break then waits a few seconds while the brain loads.
+- Updates keep your value, also in Ollama's own setting.
+
 ## Version 5.7: the first step to Windows, and settings that count after a restart
 
 - **Settings after a restart:** ActOS reads /etc/actos/actos.env again before every start. Before, a changed setting
