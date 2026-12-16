@@ -80,7 +80,7 @@ def _seconds_left(expires_at):
 
 
 def _keep_seconds(model):
-    text = CFG["keep_alive_large"] if model_is_large(model) else "30m"
+    text = CFG["keep_alive_large"] if model_is_large(model) else CFG["keep_alive"]
     m = re.fullmatch(r"(\d+)([smh])", str(text))
     return int(m.group(1)) * {"s": 1, "m": 60, "h": 3600}[m.group(2)] if m else None
 

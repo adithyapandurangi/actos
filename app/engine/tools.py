@@ -128,12 +128,12 @@ def select_tools(text, k=14):
         if missing:
             r = requests.post(CFG["ollama_url"] + "/api/embed", timeout=60, json={
                 "model": CFG["embed_model"], "input": [f"{n}: {REGISTRY[n]['description']}" for n in missing],
-                "keep_alive": "30m", "options": {"num_gpu": 0}})
+                "keep_alive": CFG["keep_alive"], "options": {"num_gpu": 0}})
             r.raise_for_status()
             for n, v in zip(missing, r.json()["embeddings"]):
                 _TOOL_VECTORS[n] = np.array(v, dtype=np.float32)
         r = requests.post(CFG["ollama_url"] + "/api/embed", timeout=60, json={"model": CFG["embed_model"], "input": [text],
-                                                                                     "keep_alive": "30m", "options": {"num_gpu": 0}})
+                                                                                     "keep_alive": CFG["keep_alive"], "options": {"num_gpu": 0}})
         r.raise_for_status()
         q = np.array(r.json()["embeddings"][0], dtype=np.float32)
         for n in names:
@@ -392,7 +392,7 @@ class Index:
         try:
             r = requests.post(CFG["ollama_url"] + "/api/embed", timeout=300,
                               json={"model": CFG["embed_model"], "input": texts,
-                                    "options": {"num_gpu": 0}, "keep_alive": "10m"})
+                                    "options": {"num_gpu": 0}, "keep_alive": CFG["keep_alive_large"]})
             r.raise_for_status()
             return r.json()["embeddings"]
         except (requests.RequestException, KeyError, ValueError):

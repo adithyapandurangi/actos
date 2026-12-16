@@ -46,7 +46,7 @@ def embed(texts):
     missing = [t for t in texts if t not in _VECTORS]
     if missing:
         r = requests.post(CFG["ollama_url"] + "/api/embed", timeout=60, json={
-            "model": CFG["embed_model"], "input": missing, "keep_alive": "30m", "options": {"num_gpu": 0}})
+            "model": CFG["embed_model"], "input": missing, "keep_alive": CFG["keep_alive"], "options": {"num_gpu": 0}})
         if r.status_code == 404:
             ensure_embed_model()
             raise RuntimeError("the memory model is being downloaded again; memory catches up when it's back")
