@@ -341,6 +341,15 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.3: better Hindi
+
+- **Hindi is heard by a model trained on Hindi** (Collabora's faster-whisper-small-hindi, CC-BY-4.0). Tested on
+  20 Hindi sentences: the old model got 52.7 % of the words wrong, the new one 16.9 to 18.9 %, at the same speed.
+  It loads the first time you speak Hindi and leaves the memory after 5 minutes without Hindi (about 250 to 500 MB).
+- **Indian English stays on the main model:** five open models trained on Indian English were tested on recorded
+  Indian English lectures none of them had seen. None was clearly better (best 16.0 % against 17.0 %).
+- Off with ACT_LANG_MODELS=0. If the Hindi model is missing, Hindi uses the main model as before.
+
 ## Version 6.2: several helpers at once
 
 - **Helpers:** say "at the same time", "meanwhile" or "in parallel" ("Okay Nova, at the same time download VS Code,

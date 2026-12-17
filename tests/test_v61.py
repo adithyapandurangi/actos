@@ -159,6 +159,7 @@ class _Model:
 ])
 def test_each_sentence_is_heard_in_its_language(monkeypatch, probs, lang, hint):
     from engine import audio
+    monkeypatch.setenv("ACT_LANG_MODELS", "0")   # 6.3: this test is about choosing the language, not the model
     monkeypatch.setitem(audio.CFG, "speech_language", "en+hi+es")
     monkeypatch.setattr(audio, "denoise", lambda a: a)
     monkeypatch.setattr(audio, "level_out", lambda a: a)

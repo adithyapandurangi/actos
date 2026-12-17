@@ -277,6 +277,10 @@ fetch "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongiti
 say "Downloading speech recognition model"
 "$VPY" -c "from faster_whisper import WhisperModel; [WhisperModel(m, device='cpu', compute_type='int8', download_root='$APP/models/whisper') for m in ('small', 'tiny.en', 'tiny')]"
 
+# 6.3: Hindi is heard by a model trained on Hindi (Collabora, CC-BY-4.0); optional, ActOS works without it
+"$VPY" -c "from faster_whisper import WhisperModel; WhisperModel('collabora/faster-whisper-small-hindi', device='cpu', compute_type='int8', download_root='$APP/models/whisper')" \
+    || echo "The Hindi speech model couldn't be downloaded now; Hindi uses the main model until the next update."
+
 say "Writing settings to /etc/actos/actos.env"
 # Wake phrase "Hey ActOS" (older installs used "Hey Jarvis")
 if [ -f /etc/actos/actos.env ] && ! grep -q '^ACT_WAKE_ENGINE=' /etc/actos/actos.env; then
