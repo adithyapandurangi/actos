@@ -341,6 +341,11 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.4: the right wake phrase on screen
+
+The start banner said "Say Hey Jarvis" even though ActOS listens for "Okay Nova". The banner and the panel now
+show the wake phrase that is really in use, and follow it when you change it in Settings.
+
 ## Version 6.3: better Hindi
 
 - **Hindi is heard by a model trained on Hindi** (Collabora's faster-whisper-small-hindi, CC-BY-4.0). Tested on

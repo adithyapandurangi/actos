@@ -77,6 +77,16 @@ for folder in (CFG["workspace"], DATA, DATA / "learning", DATA / "skills", DATA 
     folder.mkdir(parents=True, exist_ok=True)
 
 
+
+def wake_display():
+    """6.4: the wake phrase as people should say it ("Okay Nova"), for the banner and the panel."""
+    if CFG["wake_engine"] == "phrase":
+        words = CFG["wake_phrase"].split() or ["actos"]
+        last = "ActOS" if words[-1].lower() == "actos" else words[-1].capitalize()
+        return " ".join([w.capitalize() for w in words[:-1]] + [last])
+    return CFG["wake_word"].replace("_", " ").title()
+
+
 def gpu_memory_mb():
     """Total memory of the first NVIDIA card in MB, or 0 if there is none."""
     if not shutil.which("nvidia-smi"):

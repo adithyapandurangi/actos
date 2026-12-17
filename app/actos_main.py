@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from engine.brain import make_brain  # noqa: E402
-from engine.config import DATA, CFG, OS_NAME  # noqa: E402
+from engine.config import DATA, CFG, OS_NAME, wake_display  # noqa: E402
 from engine import ledger  # noqa: E402
 from engine.askpolicy import only_when_needed  # noqa: E402  (6.1: ask only when it matters)
 from engine.skills import SkillLibrary  # noqa: E402
@@ -278,7 +278,7 @@ def keyboard_mode(reason=None, voice=None, watch_mic=False):
     brain, app = build(lambda q: wait_for_typed_answer(holder["app"], q), announce=voice.say if voice else None)
     holder["app"] = app
     app.interrupt = (lambda: voice.stop_speaking()) if voice else (lambda: None)
-    banner(CFG["wake_word"], brain.label, OS_NAME, "keyboard and touch" if reason else "your proactive assistant")
+    banner(wake_display(), brain.label, OS_NAME, "keyboard and touch" if reason else "your proactive assistant")
     panel_api.start(app)
     start_idle_learning(brain, app)
     if watch_mic:  # 3.6: this was never started, so after a restart without a ready microphone ActOS stayed in typing mode
@@ -491,7 +491,7 @@ def voice_mode():
     app.interrupt = interrupt
     app.mic = {"ok": True, "name": mic.device_name, "reason": "", "source": mic}
     log("SYSTEM", f"Microphone: {mic.device_name}")
-    banner(CFG["wake_word"], brain.label, OS_NAME)
+    banner(wake_display(), brain.label, OS_NAME)
     panel_api.start(app)
 
     def run_request(text):
