@@ -56,3 +56,20 @@ def test_public_claude_guide_is_added_and_private_one_left_out(tmp_path):
     assert guide != (ROOT / "CLAUDE.md").read_text()
     assert "cleaned copy" in guide and "never pays" in guide
     assert "—" not in guide
+
+
+def test_cleaned_reports_are_copied(tmp_path):
+    import importlib.util
+    import pytest
+    if SOURCE_ONLY:
+        pytest.skip("only in the private source")
+    spec = importlib.util.spec_from_file_location("make_public", ROOT / "tools" / "make-public.py")
+    mp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mp)
+    dest = tmp_path / "public"
+    mp.build(dest, [])
+    names = sorted(p.name for p in (ROOT / "public" / "reports").glob("*.txt"))
+    assert names and sorted(p.name for p in (dest / "reports").glob("*.txt")) == names
+    for name in names:
+        text = (dest / "reports" / name).read_text()
+        assert "@gmail.com" not in text and "Cleaned for GitHub" in text
