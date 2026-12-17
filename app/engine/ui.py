@@ -125,7 +125,7 @@ def banner(wake_word, brain_label, name="ActOS", tagline="your proactive assista
         console.print(Panel.fit(
             Text.assemble((name, "bold #B9A7FF"), (f"   {tagline}\n", "#93A1BA"),
                           (f"Brain: {brain_label}\n", "#93A1BA"),
-                          (f"Say “{wake_word.replace('_', ' ').title()}” to start. Say it again during a task to stop. "
+                          (f"Say “{wake_word}” to start. Say it again during a task to stop. "
                            "Every action appears below.", "#E8ECF4")),
             border_style="#243652"))
 

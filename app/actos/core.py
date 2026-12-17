@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from engine.brain import Ollama
-from engine.config import CFG, DATA, HOME, env, evening, quiet_night
+from engine.config import CFG, DATA, HOME, env, evening, quiet_night, wake_display
 from engine import ledger
 from engine.memguard import MemoryWatchdog
 from engine.ui import log
@@ -711,9 +711,7 @@ class ActOS:
                 "activity_log": list(self.activity_log)[-40:], "activity_seq": self.activity_seq,
                 "question": question, "mode": mode, "detail": detail, "reply": self.last_reply, "tasks": tasks, "today": today,
                 "focus_until": focus, "busy": self.busy, "activity": activity, "show_seq": self.show_seq,
-                "wake_word": (" ".join(w.capitalize() for w in CFG["wake_phrase"].split()[:-1]) + " " +
-                              ("ActOS" if CFG["wake_phrase"].split()[-1] == "actos" else CFG["wake_phrase"].split()[-1].capitalize()))
-                if CFG["wake_engine"] == "phrase" else CFG["wake_word"].replace("_", " ").title(), "calendar": self.calendar.enabled,
+                "wake_word": wake_display(), "calendar": self.calendar.enabled,
                 "mic": mic, "cloud": cloud, "conversation": list(self.conversation)[-40:],
                 "conversation_seq": self.conversation_seq}
 
