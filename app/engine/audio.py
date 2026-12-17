@@ -921,6 +921,14 @@ HINTS = {"hi": "ठीक है नोवा, मेरा ईमेल खो�
          "es": "Vale Nova, abre mi correo y dime las tareas de hoy."}
 
 
+# 6.3: models trained on one language. Tested 17 Dec 2026 on 20 FLEURS Hindi sentences: today's small model got
+# 52.7 % of the words wrong, collabora's Hindi model 16.9 to 18.9 %, at the same speed (0.6 s per second of speech).
+# Indian English: no candidate beat the small model by a real margin on lectures none was trained on (17.0 % vs
+# 16.0 %), so English stays on it. Model: collabora/faster-whisper-small-hindi, CC-BY-4.0 (Collabora).
+LANG_MODELS = {"hi": "collabora/faster-whisper-small-hindi"}
+LANG_MODEL_IDLE = 300
+
+
 def pick_language(probs, allowed):
     """The most likely of the allowed languages. English wins unless another one is clearly more likely
     (twice as likely): English spoken with an Indian accent is often scored partly as Hindi."""
@@ -959,6 +967,38 @@ class Ears:
                 self._detector = self.model
         return self._detector
 
+    def model_for(self, lang):
+        """6.3: a model trained on that language when there is one (Hindi), loaded the first time you speak it.
+        If it isn't on the laptop, the main model hears it as before."""
+        name = LANG_MODELS.get(lang) if os.environ.get("ACT_LANG_MODELS", "1") != "0" else None
+        if not name:
+            return self.model
+        if not hasattr(self, "_lang_models"):
+            self._lang_models, self._lang_used = {}, {}
+        model = self._lang_models.get(lang)
+        if model is None:
+            from faster_whisper import WhisperModel
+            try:
+                model = WhisperModel(name, device="cpu", compute_type="int8", download_root=str(MODELS / "whisper"),
+                                     local_files_only=True)
+            except Exception as e:
+                if not getattr(self, "_lang_missing_said", False):
+                    self._lang_missing_said = True
+                    from .ui import log
+                    log("ERROR", f"speech model for {lang} not available ({str(e)[:80]}); using the main one")
+                return self.model
+            self._lang_models[lang] = model
+        self._lang_used[lang] = time.time()
+        return model
+
+    def drop_idle(self, now=None):
+        """6.3: a language model unused for 5 minutes leaves the memory (about 250 to 500 MB)."""
+        now = now or time.time()
+        for lang, used in list(getattr(self, "_lang_used", {}).items()):
+            if now - used > LANG_MODEL_IDLE:
+                self._lang_models.pop(lang, None)
+                self._lang_used.pop(lang, None)
+
     def transcribe(self, audio, strict=True):
         """Version 27: the voice filter (VAD) is gentle instead of strict, because it was removing soft words;
         beam search 5 instead of 1 for fewer misheard words; quiet speech is levelled out first.
@@ -977,7 +1017,8 @@ class Ears:
         prompt = None
         if os.environ.get("ACT_STT_VOCABULARY", "1") != "0":
             prompt = HINTS.get(lang) or vocabulary_prompt()
-        segments, _ = self.model.transcribe(
+        self.drop_idle()
+        segments, _ = self.model_for(lang).transcribe(
             sound, language=None if lang == "auto" else lang,
             beam_size=int(os.environ.get("ACT_BEAM", "5")), condition_on_previous_text=False,
             initial_prompt=prompt,
