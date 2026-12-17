@@ -36,3 +36,23 @@ def test_startup_and_panel_use_the_helper():
     core = (ROOT / "app" / "actos" / "core.py").read_text()
     assert 'banner(CFG["wake_word"]' not in main and main.count("banner(wake_display()") == 2
     assert '"wake_word": wake_display()' in core
+
+
+SOURCE_ONLY = not (ROOT / "public").is_dir()   # the public copy has no public/ folder
+
+
+def test_public_claude_guide_is_added_and_private_one_left_out(tmp_path):
+    import importlib.util
+    import pytest
+    if SOURCE_ONLY:
+        pytest.skip("only in the private source")
+    spec = importlib.util.spec_from_file_location("make_public", ROOT / "tools" / "make-public.py")
+    mp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mp)
+    dest = tmp_path / "public"
+    mp.build(dest, [("ActOS", "ActOS")])
+    guide = (dest / "CLAUDE.md").read_text()
+    assert guide == (ROOT / "public" / "CLAUDE.md").read_text()
+    assert guide != (ROOT / "CLAUDE.md").read_text()
+    assert "cleaned copy" in guide and "never pays" in guide
+    assert "—" not in guide
