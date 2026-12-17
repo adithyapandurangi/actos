@@ -6,7 +6,7 @@
 1. Copies the project to --dest, leaving out CLAUDE.md (notes for the owner's assistant), caches and build files.
 2. Replaces personal words in every text file. The list lives outside the project (it is personal itself):
    "old => new" lines are replaced as whole words, "scan: word" lines are only searched for.
-3. Adds LICENSE, DISCLAIMER.md, .gitignore, the README intro and a public CLAUDE.md (a guide for Claude agents,
+3. Adds LICENSE, DISCLAIMER.md, .gitignore, the README intro and cleaned reports from public/reports and a public CLAUDE.md (a guide for Claude agents,
    written without personal details; the private CLAUDE.md never goes out) from public/.
 4. Scans the copy: every personal word (any case), secret-looking keys (GitHub, OpenAI, Anthropic, Google, Groq,
    Slack, private keys), private calendar links and home folders. Writes a report (--report) listing what was found
@@ -98,6 +98,9 @@ def build(dest, pairs):
     readme = (dest / "README.md").read_text()
     head, rest = readme.split("\n", 1)
     (dest / "README.md").write_text(head + "\n\n" + (pub / "README-intro.md").read_text() + rest)
+    for report in sorted((pub / "reports").glob("*.txt")) if (pub / "reports").is_dir() else []:
+        (dest / "reports").mkdir(exist_ok=True)   # cleaned ActOS reports, for readers of the repository
+        (dest / "reports" / report.name).write_text(replace_all(report.read_text(encoding="utf-8"), pairs), encoding="utf-8")
     if (pub / "workflows").is_dir():
         shutil.copytree(pub / "workflows", dest / ".github" / "workflows", dirs_exist_ok=True)
 

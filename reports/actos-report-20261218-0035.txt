@@ -1,0 +1,211 @@
+# ActOS report from the owner's laptop, 18 Dec 2026 00:33 (version 6.4)
+# Cleaned for GitHub: email address, home folder and project names replaced. Made by Settings > Report.
+
+ActOS report, 2026-12-18 00:33
+
+== Version
+64
+
+== Microphone in ActOS
+pipewire; working: True; reconnects: 0; reason:
+
+== Microphone hardware (arecord -l)
+**** List of CAPTURE Hardware Devices ****
+card 0: PCH [HDA Intel PCH], device 0: ALC269VC Analog [ALC269VC Analog]
+  Subdevices: 0/1
+  Subdevice #0: subdevice #0
+
+== Audio inputs (wpctl)
+├─ Sources:
+ │      65. Built-in Audio Analog Stereo        [vol: 0.50]
+ │  
+ ├─ Filters:
+ ├─ Sources:
+ │  *   84. HD Webcam (V4L2)                   
+ │  
+ ├─ Filters:
+
+== Default input
+mic_noise_cancelled
+
+== Cloud brain
+groq: works (openai/gpt-oss-120b)
+gemini: works (gemini-3.8-flash)
+
+== Local brain
+NAME                             ID              SIZE      PROCESSOR          CONTEXT    RUNNER      UNTIL               
+nomic-embed-text:latest          0a109f422b47    389 MB    100% CPU           2048       llamacpp    33 seconds from now    
+qwen3:4b-instruct-2507-q4_K_M    0edcdef34593    3.0 GB    18%/82% CPU/GPU    8192       llamacpp    30 seconds from now
+NAME                             ID              SIZE      MODIFIED    
+qwen3.5:4b                       d8b0f5e9760c    3.3 GB    2 days ago     
+qwen3:4b-instruct-2507-q4_K_M    0edcdef34593    2.5 GB    2 weeks ago    
+qwen3.5:9b-q8_0                  a8ee95bc3592    10 GB     2 weeks ago    
+nomic-embed-text:latest          0a109f422b47    274 MB    2 weeks ago
+
+== Brain settings
+model: qwen3:4b-instruct-2507-q4_K_M; working memory: 8192 token: [hidden]
+
+== Memory
+facts remembered: 13; conversation messages kept: 60; summary of older conversation: yes; searchable memory: 6884 pieces (chromadb)
+
+== Usage (last 14 days)
+{"days_used_14": 4, "requests_today": 0, "requests_14": 35, "tasks_done_14": 32}
+
+== Microphone test
+"not run yet (Settings > Voice > Test the microphone)"
+
+== Microphone settings
+Volume: 1.00
+Simple mixer control 'Internal Mic Boost',0
+  Capabilities: volume
+  Playback channels: Front Left - Front Right
+  Capture channels: Front Left - Front Right
+  Limits: 0 - 3
+  Front Left: 1 [33%] [10.00dB]
+  Front Right: 1 [33%] [10.00dB]
+  Front Left: Capture 63 [100%] [30.00dB] [on]
+  Front Right: Capture 63 [100%] [30.00dB] [on]
+
+== Updates
+Installed: version 6.4 (build 64). Looked in: ~/Downloads, ~/Desktop, ~, /mnt, /mnt/usb. Found actos-6.4.zip in ~/Downloads: version 6.4, not newer. Found actos-6.3.zip in ~/Downloads: version 6.3, not newer. Found actos-6.2.zip in ~/Downloads: version 6.2, not newer. Found actos-6.1.zip in ~/Downloads: version 6.1, not newer. Found actos-6.0.zip in ~/Downloads: version 6.0, not newer.
+
+== Email
+connected: True; server: imap.gmail.com; last error: None
+
+== Calendar
+links: 1; events: 13; last error: None
+
+== Internet
+google.com answers 200
+
+== Connection
+now: online; breaks in the last 24 h: 1; recent: 00:25 no_wifi, 00:26 online
+
+== Wi-Fi
+wlo1:wifi:connected
+lo:loopback:connected (externally)
+p2p-dev-wlo1:wifi-p2p:disconnected
+enp3s0:ethernet:unavailable
+tailscale0:tun:unmanaged
+	Interface wlo1
+		channel 108 (5540 MHz), width: 40 MHz, center1: 5550 MHz
+Power save: off
+  Current DNS Server: 8.8.8.8
+         DNS Servers: 1.1.1.1 8.8.8.8 2606:4700:4700::1111
+Fallback DNS Servers: 9.9.9.9 8.8.4.4
+Current DNS Server: 192.168.2.1
+
+== Disk
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv   98G   61G   33G  65% /
+
+== Recent problems in the log
+23:29:13  ERROR   email: user@example.com: timed out
+23:39:34  ERROR   email: user@example.com: _ssl.c:994: The handshake 
+23:48:14  ERROR   email: user@example.com: [Errno 113] No route to 
+23:51:41  ERROR   calendar: calendar 1: ConnectionError
+23:56:19  ERROR   email: user@example.com: [Errno -3] Temporary 
+failure in name resolution
+00:07:11  ERROR   calendar: calendar 1: ConnectionError
+00:22:26  ERROR   calendar: calendar 1: ConnectionError
+00:37:28  ERROR   calendar: calendar 1: ConnectionError
+09:21:09  SYSTEM  Microphone stopped delivering sound, reconnecting…
+09:21:10  SYSTEM  Microphone back: pipewire
+09:21:22  ERROR   calendar: calendar 1: ConnectionError
+09:22:11  CLOUD   No internet connection: the cloud brain is paused.
+09:23:12  ERROR   web_search: HTTPSConnectionPool(host='html.duckduckgo.com', 
+SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] 
+certificate verify failed: self-signed certificate (_ssl.c:1011)')))
+09:23:19  ERROR   web_search: HTTPSConnectionPool(host='html.duckduckgo.com', 
+SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] 
+certificate verify failed: self-signed certificate (_ssl.c:1011)')))
+09:23:26  ERROR   web_search: HTTPSConnectionPool(host='html.duckduckgo.com', 
+SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] 
+certificate verify failed: self-signed certificate (_ssl.c:1011)')))
+09:23:38  CLOUD   Internet is back.
+09:23:38  CLOUD   Confidential material is part of this request: it stays on 
+pipeline right now due to a network error. Let me know if you'd like me to try 
+09:24:35  SAY     Using the cloud.
+09:24:39  CLOUD   Confidential material is in this request: it stays on this 
+09:24:39  CLOUD   Cloud not available (confidential material), using the local 
+09:24:42  WAKE    Stopped listening: microphone off
+09:25:04  WAKE    Microphone closed (Stop listening)
+09:25:04  SAY     Microphone off. Tap Start listening when you want me back.
+about 5 minutes. If it's missed: Installation failed or not recognized. This one
+about 5 minutes. If it's missed: Installation failed or not recognized. This one
+13:24:17  ERROR   calendar: calendar 1: ReadTimeout
+14:39:56  SYSTEM  Starting microphone…
+14:40:04  SYSTEM  Microphone: pipewire
+│ cloud: groq, gemini                                                          │
+14:40:07  WAKE    Microphone closed (Stop listening)
+21:27:51  WAKE    Microphone open again
+21:28:17  SAY     Using the cloud.
+21:28:27  CLOUD   Confidential material is in this request: it stays on this 
+21:28:27  CLOUD   Cloud not available (confidential material), using the local 
+21:30:22  CLOUD   Confidential material is part of this request: it stays on 
+21:45:41  SYSTEM  Starting microphone…
+21:45:49  SYSTEM  Microphone: pipewire
+│ cloud: groq, gemini                                                          │
+21:45:50  ERROR   calendar: calendar 1: ConnectionError
+
+== Last steps (from the permanent record)
+2026-12-01T14:14:25 tool run_command
+2026-12-01T18:29:59 asked Install all system updates now? It can take a while. -> NOT OK: no
+2026-12-01T18:29:59 tool update_system
+2026-12-01T18:33:51 asked Install all system updates now? It can take a while. -> NOT OK: no
+2026-12-01T18:33:51 tool update_system
+2026-12-02T01:23:25 asked Install Falcon Studio from /home/user/Downloads/falcon-studio.zip? -> NOT OK: no
+2026-12-02T01:23:25 tool install_software
+2026-12-02T01:24:34 tool open_app
+2026-12-02T11:06:41 tool remember
+2026-12-02T11:07:47 tool check_now
+2026-12-02T11:08:11 tool look_at_screen -> NOT OK: I can't take screenshots here; install gnome-screenshot
+2026-12-02T11:08:23 asked Install gnome-screenshot? -> NOT OK: no
+2026-12-02T11:08:23 tool install_app
+2026-12-02T11:17:26 tool search_memory
+2026-12-02T11:17:26 tool search_memory
+2026-12-02T11:17:26 tool add_task
+2026-12-02T11:17:26 tool add_task
+2026-12-02T11:17:26 tool list_tasks
+2026-12-02T11:19:13 tool search_memory
+2026-12-02T12:16:12 tool stop_listening
+2026-12-02T12:31:31 tool add_task
+2026-12-02T12:33:58 tool add_task
+2026-12-15T22:23:46 tool sort_email_backlog
+2026-12-15T22:23:46 tool move_backlog_to_later
+2026-12-15T22:27:07 tool move_backlog_to_later
+2026-12-15T22:28:56 asked Permanently delete 1.4 GB in the trash? This can't be undone. -> NOT OK: no
+2026-12-15T22:28:56 tool empty_trash
+2026-12-15T22:33:04 tool dismiss_task
+2026-12-15T22:39:15 tool create_worker -> NOT OK: 'int' object has no attribute 'strip'
+2026-12-15T22:40:21 asked I'd create a worker “Backlog sorter”, once, now: Check the email tasks already on the list with the email door, then report how many need nothing. (Your request: Sort tasks.) It may: check the email tasks already on the list with the email door, in the background, then offer to move the ones that ne…
+2026-12-15T22:40:21 tool create_worker
+2026-12-15T22:43:25 asked I'd create a worker “CleanupBot”, every hour: Automatically removes duplicate files, empties the trash, and sorts photos into organized folders to free up disk space. It may: move extra copies of identical files to the trash, keeping one of each, permanently delete everything in the trash to free di… -> NOT OK: no
+2026-12-15T22:43:25 tool create_worker
+2026-12-15T22:44:58 asked Move 120 duplicate files (879.2 MB) to the trash?
+2026-12-15T22:44:58 tool remove_duplicates
+2026-12-15T22:45:06 asked empty_trash
+2026-12-15T22:45:06 tool empty_trash
+2026-12-15T22:45:10 tool sort_photos
+2026-12-15T22:54:22 tool sort_email_backlog
+2026-12-15T22:54:27 tool sort_email_backlog
+2026-12-15T22:54:31 tool sort_email_backlog
+2026-12-15T23:24:33 tool dismiss_task -> NOT OK: 'int' object has no attribute 'strip'
+2026-12-15T23:24:55 asked Careful: this step comes from calendar (next 7 days), which I can't fully trust. dismiss_task(match='calendar events'). Should I do it?
+2026-12-15T23:24:55 tool dismiss_task
+2026-12-15T23:26:00 tool complete_task -> NOT OK: I'm not sure which task you mean. Say its name or number.
+2026-12-16T12:32:09 tool explain_priority
+2026-12-16T12:32:15 tool whats_next
+2026-12-16T12:32:19 tool explain_priority
+2026-12-16T12:32:24 tool explain_priority
+2026-12-16T12:32:28 tool whats_next
+2026-12-16T12:32:33 tool explain_priority
+2026-12-16T21:10:43 tool open_website
+2026-12-16T21:12:54 tool browser_open
+2026-12-16T21:12:57 tool browser_read
+2026-12-16T21:13:36 asked Careful: this step comes from a web page, which I can't fully trust. browser_click(text='Sign in'). Should I do it? -> NOT OK: no
+2026-12-16T21:13:36 refused browser_click
+2026-12-17T09:23:12 tool web_search -> NOT OK: HTTPSConnectionPool(host='html.duckduckgo.com', port=443): Max retries exceeded with url: /html/ (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)')))
+2026-12-17T09:23:19 tool web_search -> NOT OK: HTTPSConnectionPool(host='html.duckduckgo.com', port=443): Max retries exceeded with url: /html/ (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)')))
+2026-12-17T09:23:26 tool web_search -> NOT OK: HTTPSConnectionPool(host='html.duckduckgo.com', port=443): Max retries exceeded with url: /html/ (Caused by SSLError(SSLCertVerificationError(1, '[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate (_ssl.c:1011)')))
+2026-12-17T21:29:21 tool schedule_task
