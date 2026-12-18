@@ -1,6 +1,6 @@
 # DONE.md: what was done from TASKS.md
 
-All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.1) and pushed.
+All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.2) and pushed.
 
 Written by Claude Code while the owner was asleep (18 to 19 Dec 2026). Each task is one commit in the public
 repository; the commit body says why, which files, and the test counts.
@@ -79,3 +79,13 @@ it is now checked right before acting.
 - Desktop notices "New task from email: Pay invoice 42 (from Anna Weber)", "Reply to Matt about the work plan" and
   "Contact the broker about the balance" were made-up test emails: the email tests ran the real notify-send, two
   pops per publish (source and public suites). tests/conftest.py now replaces notify_desktop for the whole run.
+
+## Version 7.2 (same afternoon)
+
+- The owner's one-breath "Okay Nova, open the text editor and write hello" was heard as only the command. The first
+  piece up to the pause is now heard on its own (WakePhrase.head_cut, head_wake). On the saved recordings: the
+  one-breath try wakes with the right command, 0 false wakes.
+- The cloud brain refused every request: the install_software rule used a confidential project name as its example.
+  Replaced with Blender; a test checks that rules, router examples, tool descriptions and the cloud prompt hold no
+  confidential word.
+- Rule: to write in an app, open it and type_text; write_file only for a file.

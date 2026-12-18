@@ -722,6 +722,45 @@ class WakePhrase:
                                             initial_prompt=self.prime() if primed else None)
         return " ".join(seg.text for seg in segments).strip()
 
+    @staticmethod
+    def head_cut(audio):
+        """Where the first piece of speech ends: the first pause 0.4 to 2 s after speech starts, else 1.2 s in."""
+        x = audio.astype(np.float32)
+        n = len(x) // 1600
+        if n < 4:
+            return len(x)
+        r = np.sqrt((x[:n * 1600].reshape(n, 1600) ** 2).mean(1))
+        loud = r[r > np.percentile(r, 30)]
+        ref = float(np.median(loud)) if len(loud) else 1.0
+        start = int(np.argmax(r > 0.3 * ref))
+        for i in range(start + 4, min(n, start + 20)):
+            if r[i] < 0.25 * ref:
+                return i * 1600
+        return min(len(x), (start + 12) * 1600)
+
+    def head_wake(self, audio, whole):
+        """7.1: "Okay Nova, open the text editor" said in one breath. The small recognizer often writes only the
+        command and leaves the phrase out (on the owner's voice, also at slightly different volumes). So the
+        first piece, up to the first pause, is heard on its own. Returns (heard, command); the command is taken
+        from the whole sentence, which is heard better than the cut-off rest."""
+        if audio is None or len(audio) < 1.6 * SAMPLE_RATE:
+            return False, ""
+        head = self.transcribe(audio[:self.head_cut(audio)])
+        ok, rest = self.match(head)
+        if not ok:
+            return False, ""
+        t = re.sub(r"\s+", " ", re.sub(r"[^\w\s'-]", " ", (whole or "").lower())).strip()
+        t = ECHO.sub(" ", t).strip()
+        if rest:   # the head already holds the command's first words: start the command there
+            at = t.find(" ".join(rest.split()[:3]))
+            if at >= 0:
+                return True, t[at:].strip()
+        first = re.split(r"[.,!?]", whole or "", maxsplit=1)
+        if len(first) == 2 and first[1].strip() and len(first[0].split()) <= 3:
+            # a short misheard phrase first ("Open over, open Firefox"): leave it out of the command
+            return True, re.sub(r"\s+", " ", re.sub(r"[^\w\s'-]", " ", first[1].lower())).strip()
+        return True, t
+
     def match(self, text):
         """Returns (heard, rest): whether the phrase was said, and anything said after it."""
         t = re.sub(r"[^\w\s-]", " ", text.lower()).replace("-", " ")
@@ -792,6 +831,10 @@ class WakePhrase:
                         if ok2:
                             heard, joined, ok, rest = again, again, ok2, rest2
                             self.last_heard = again
+                    if not ok and len(seg) >= 20:  # 7.1: the phrase and the command in one breath
+                        ok3, rest3 = self.head_wake(self.last_audio, heard)
+                        if ok3:
+                            ok, rest, joined = True, rest3, heard
                     if ok and not rest and joined is heard:
                         # the phrase alone: wait briefly in case the command follows in the same breath
                         previous, previous_at, pending = heard, now, True
