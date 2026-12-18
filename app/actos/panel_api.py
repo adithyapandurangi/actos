@@ -20,7 +20,7 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 TOKEN_FILE = DATA / "panel.token"
 # 4.2: what only the desktop (this laptop, with the secret) may do; a paired phone gets everything else
 DESKTOP_ONLY = ("/cloud", "/settings", "/update", "/approvals", "/report", "/workers/action", "/restart",
-                "/voice", "/open_url", "/mictest", "/brain", "/memory", "/phone", "/ghphone")
+                "/voice", "/open_url", "/mictest", "/mic/", "/brain", "/memory", "/phone", "/ghphone")
 
 
 def token():
@@ -282,7 +282,8 @@ def start(app=None):
                         ok, msg = settings.connect_calendar(app, body.get("urls", []))
                     elif self.path == "/settings/voice":
                         ok, msg = settings.set_voice(app, body.get("wake_threshold"), body.get("voice"), body.get("talk"),
-                                                     body.get("speech_language"), body.get("listen_mode"), body.get("wake_phrase"))
+                                                     body.get("speech_language"), body.get("listen_mode"), body.get("wake_phrase"),
+                                                     body.get("only_my_voice"))
                     elif self.path == "/settings/clean_models":
                         removed, freed = settings.clean_models(app)
                         ok, msg = True, (f"Removed {', '.join(removed)}: {freed:.1f} GB freed." if removed else "Nothing to remove.")
@@ -360,6 +361,10 @@ def start(app=None):
                 app.inputs.put(("mictest", None))
                 app.wakeup.set()
                 return self._send({"ok": True, "message": "Say a sentence after the beep. The result appears in the conversation."})
+            if self.path == "/mic/level":   # 6.5: Louder / Quieter in Settings > Voice
+                from engine import miclevels
+                ok, msg = miclevels.step(1 if (body.get("step") or 0) > 0 else -1)
+                return self._send({"ok": ok, "message": msg})
             if self.path == "/listening":
                 app.set_listening(bool(body.get("on")))
                 return self._send({"ok": True, "listening": app.listening})

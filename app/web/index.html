@@ -99,6 +99,9 @@ body.lost .status{border-color:var(--warn)}
 .micoff{display:block;width:100%;text-align:left;font:inherit;font-weight:700;font-size:1.05em;cursor:pointer;color:var(--warn);
   border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 12%,var(--card))}
 .micoff[hidden]{display:none}
+.vmeter{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:4px 0}
+.vmeter span{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.vmeter span.warn{background:var(--warn)}.vmeter span.bad{background:#E5484D}
 /* ---------- question */
 .question{border:1px solid rgba(185,167,255,.45);background:linear-gradient(135deg,rgba(185,167,255,.13),rgba(127,209,199,.08)),var(--card)}
 .question p{margin:0 0 14px;font-size:var(--fs-l);font-weight:600;line-height:1.35}
@@ -685,6 +688,13 @@ function render(s) {
   $("listenbtn").textContent = s.listening === false ? "Start listening" : "Stop listening";
   $("listenbtn").classList.toggle("primary", s.listening === false);
   $("micoff").hidden = !(local && s.listening === false);
+  if ($("vbar")) {   // 6.5: the live level meter in Settings > Voice
+    const db = mic.dbfs, adv = {too_loud: ["Too loud, it distorts. Tap Quieter.", "bad"], too_quiet: ["Too quiet. Tap Louder, or speak closer.", "warn"], ok: ["Good level.", "ok"]}[mic.advice];
+    $("vbar").style.width = db == null ? "0%" : Math.max(2, Math.min(100, (db + 60) / 60 * 100)) + "%";
+    $("vbar").className = adv ? adv[1] : "";
+    const text = adv ? `${adv[0]} (${db == null ? "" : db.toFixed(0) + " dBFS, "}${mic.clip || 0} % at full scale)` : "Speak normally to see your level.";
+    if ($("vadvice").textContent !== text) $("vadvice").textContent = text;
+  }
   if (s.listening === false && !["working", "speaking", "starting"].includes(s.activity)) {
     orb = "orb off"; status = "Not listening · microphone off";
   }
@@ -999,6 +1009,11 @@ async function loadSetting(k, b) {
       <div class="row"><button class="btn" onclick="api('/restart',{})">Search for microphones again</button>
         <button class="btn" id="mictest">Test the microphone</button></div>
       <p class="help" id="micres">${c.mic_test ? esc(c.mic_test.summary) : "The test records 6 seconds, says if your voice is too quiet, distorted or breaking up, and shows what it understood."}</p>
+      <div class="flabel">Microphone level while you speak${c.mic_level ? ` (hardware ${c.mic_level.percent} %)` : ""}</div>
+      <div class="vmeter"><span id="vbar"></span></div><p class="help" id="vadvice" aria-live="polite">Speak normally to see your level.</p>
+      ${c.mic_level ? `<div class="row"><button class="btn" id="vquieter">Quieter</button><button class="btn" id="vlouder">Louder</button></div><p class="result" id="vlres"></p>` : ""}
+      <label class="chip"><input type="checkbox" id="onlymine" ${c.only_my_voice !== false ? "checked" : ""} style="width:auto;margin-right:6px">Only my voice (ignore the TV and other people)</label>
+      ${c.only_my_voice_paused ? `<p class="help">Only my voice is paused until ${esc(c.only_my_voice_paused)}: it turned your own answers away several times in a row.</p>` : ""}
       <div class="flabel" id="lmode-label">How ActOS listens</div><div class="row" role="group" aria-labelledby="lmode-label">${Object.entries(c.listen_modes || {}).map(([v, l]) => `<label class="chip"><input type="radio" name="lmode" value="${v}" ${(c.listen_mode || "wake") === v ? "checked" : ""} style="width:auto;margin-right:6px">${esc(l)}</label>`).join("")}</div>
       <p class="help">${c.voiceprint ? "ActOS knows your voice: requests from the TV or other people are ignored." : "ActOS doesn't know your voice yet. Learn it first, then it ignores the TV and other people."}</p>
       <div class="row"><button class="btn" id="enroll">${c.voiceprint ? "Learn my voice again" : "Learn my voice"}</button>${c.voiceprint ? '<button class="btn" id="vforget">Forget my voice</button>' : ""}</div>
@@ -1014,6 +1029,8 @@ async function loadSetting(k, b) {
     $("enroll").onclick = async () => { const r = await api("/voice/enroll", {}); $("enrollres").textContent = r.message; };
     if ($("vforget")) $("vforget").onclick = async () => { const r = await api("/voice/forget", {}); $("enrollres").textContent = r.message; };
     $("mictest").onclick = async () => { const r = await api("/mictest", {}); $("micres").textContent = r.message; };
+    for (const [id, dir] of [["vlouder", 1], ["vquieter", -1]]) if ($(id)) $(id).onclick = async () => { const r = await api("/mic/level", {step: dir}); result("vlres", r.ok, r.message); };
+    $("onlymine").onchange = async () => { const r = await api("/settings/voice", {only_my_voice: $("onlymine").checked}); result("vres", r.ok, r.message); };
   }
   if (k === "phone") {
     let p = {};

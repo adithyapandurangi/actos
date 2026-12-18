@@ -33,8 +33,15 @@ def _unmute_default_input():
     # a filter in front of it (like a noise-cancelled microphone) is software and is set to 100% as before
     if m and float(m.group(1)) < 0.95 and not _is_builtin(_default_source()):
         subprocess.run(["wpctl", "set-volume", "@DEFAULT_AUDIO_SOURCE@", "1.0"], capture_output=True, timeout=5)
-    _hardware_mic_level()
-    _mic_boost()
+    # 6.5: the hardware levels themselves (Capture and boost, engine/miclevels.py). The 5.6 way (the PipeWire volume
+    # of a built-in microphone at 50 %) only when the hardware controls can't be read, and never both.
+    if os.environ.get("ACT_MIC_LEVELS", "on") == "off":
+        return
+    from . import miclevels
+    from .ui import log
+    if miclevels.apply_at_start(log) == "skipped":
+        _hardware_mic_level()
+        _mic_boost()
 
 
 def _default_source():
@@ -298,12 +305,17 @@ class Mic:
                 now = time.time()
                 self._last_frame = now
                 peak = int(np.abs(frame).max())     # before the filter: pure digital zeros mean a muted device
+                self._note_clipping(frame, now)      # 6.5: the live meter in Settings > Voice
                 frame = highpass(frame)
                 if peak > 0:
                     self._last_sound = now
                 self.level = min(1.0, rms(frame) / 3000)
                 floor = getattr(self, "_floor", 300.0)
                 level = rms(frame)
+                if level > max(220.0, 2.5 * floor):  # 6.5: how loud your speech arrives, in dBFS
+                    db = 20 * np.log10(max(level, 1.0) / 32768)
+                    self._speech_db = db if now - getattr(self, "_speech_at", 0) > 1.5 else 0.7 * self._speech_db + 0.3 * db
+                    self._speech_at = now
                 self._floor = max(20.0, 0.98 * floor + 0.02 * level) if level < floor * 2 else floor
                 if level < self._floor * 1.3 and not self.muted.is_set():
                     AMBIENT.append(frame)  # a quiet moment: learn the room's noise from it
@@ -313,6 +325,22 @@ class Mic:
                     self.q.put(frame)
                     self.recent.append((now, frame))
         return feed
+
+    def _note_clipping(self, frame, now):
+        """6.5: samples at full scale in the last 2 seconds (speech that distorts)."""
+        win = self.__dict__.setdefault("_clipwin", collections.deque(maxlen=25))
+        win.append((int(np.count_nonzero(np.abs(frame.astype(np.int32)) >= 32700)), len(frame)))
+
+    def loudness(self):
+        """6.5: for the live meter: {'dbfs': your speech level or None, 'clip': percent at full scale, 'advice'}.
+        Too loud: more than 1 % of the samples at full scale. Too quiet: speech under -35 dBFS."""
+        win = list(self.__dict__.get("_clipwin", ()))
+        total = sum(n for _, n in win) or 1
+        clip = 100.0 * sum(c for c, _ in win) / total
+        speaking = time.time() - self.__dict__.get("_speech_at", 0) < 1.5
+        dbfs = round(self._speech_db, 1) if speaking and hasattr(self, "_speech_db") else None
+        advice = "too_loud" if clip > 1.0 else "too_quiet" if dbfs is not None and dbfs < -35 else "ok" if dbfs is not None else ""
+        return {"dbfs": dbfs, "clip": round(clip, 2), "advice": advice}
 
     def _probe(self, seconds=1.5):
         """ok: sound arrives; silent: only digital zeros (muted or wrong device); no audio: nothing arrives."""
@@ -527,6 +555,31 @@ def mic_check(mic, ears=None, seconds=6.0, save_to=None):
         summary += f" I understood: “{text}”"
     return {"ok": not problems, "summary": summary, "speech_level": round(speech_level), "background": round(floor),
             "peak": peak, "clipped_percent": round(clipped, 2), "dropouts": holes, "heard": text}
+
+
+def room_check(mic, seconds=3.0):
+    """6.5: a silent microphone test at every start: listens to the room for a few seconds (without taking any sound
+    away from the wake listener), and measures the background noise, the loudest moment and how much is at full
+    scale. Nothing is recorded to disk. Returns the result for the report ("Microphone test")."""
+    start = time.time()
+    time.sleep(seconds + 0.3)
+    frames = [f for when, f in list(mic.recent) if when >= start]
+    if not frames:
+        return {"ok": False, "auto": True, "summary": "Room check at start: no sound arrived from the microphone."}
+    audio = np.concatenate(frames).astype(np.int32)
+    x = audio - int(audio.mean())
+    noise = float(np.sqrt(np.mean(x.astype(np.float64) ** 2))) or 1.0
+    db = lambda v: round(20 * float(np.log10(max(v, 1.0) / 32768)), 1)
+    clipped = round(float(np.mean(np.abs(audio) >= 32700)) * 100, 2)
+    problems = []
+    if clipped > 0.1:
+        problems.append(f"{clipped} % at full scale in a quiet moment (the level is far too high)")
+    if db(noise) > -35:
+        problems.append(f"background noise {db(noise)} dBFS (loud hiss or a noisy room)")
+    return {"ok": not problems, "auto": True, "noise_dbfs": db(noise), "peak_dbfs": db(int(np.abs(audio).max())),
+            "clipped_percent": clipped, "seconds": round(len(audio) / SAMPLE_RATE, 1),
+            "summary": f"Room check at start: background {db(noise)} dBFS, loudest {db(int(np.abs(audio).max()))} dBFS, "
+                       f"{clipped} % at full scale." + (" Found: " + "; ".join(problems) + "." if problems else " Looks fine.")}
 
 
 def _room_level(recent):
@@ -751,6 +804,7 @@ class WakePhrase:
                     if near and len(joined) < 60 and not only_echo(joined):   # 5.9: pure echoes aren't news
                         from .ui import log
                         log("WAKE", f"Not the wake phrase, heard: “{joined}”")   # 3.9: to find missed wake phrases
+                        keep_recording(self.last_audio, joined, "wake phrase not matched", where="wake")   # 6.5
                     previous, previous_at = heard, now
 
 

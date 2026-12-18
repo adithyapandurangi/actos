@@ -14,7 +14,7 @@ import subprocess
 import sys
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -480,9 +480,7 @@ def voice_mode():
                 app.add_message("you", value or "")
                 log("HEARD", value or "(no answer)")
                 return kind == "text" and is_yes(value)
-            if audio is not None and voiceid.check(audio, short_ok=True)[0] is False:
-                log("IGNORED", "An answer in another voice (not yours): not taken as yes")
-                keep_recording(audio, "", "other voice", where="answer")
+            if audio is not None and not voice_matches(audio, short_ok=True, where="answer"):
                 audio = None
             answer = ears.transcribe(audio, strict=False) if audio is not None else ""   # 3.9: never filter an answer
             if audio is not None:
@@ -493,6 +491,34 @@ def voice_mode():
         finally:
             app.confirm_text = None
             pause_watch.clear()
+
+    def voice_matches(audio, short_ok, where, keep=True):
+        """6.5: the voice check ("Only my voice", Settings > Voice). Every rejection is logged with its score.
+        When it turns away 4 of your answers in a row, it is your voice it doesn't recognize: it pauses for a day."""
+        verdict, score = voiceid.check(audio, short_ok=short_ok)
+        if verdict is not False:
+            if verdict and score is not None:
+                voiceid.adapt(audio, score)
+            if where == "answer":
+                app.__dict__["_answers_turned_away"] = 0
+            return True
+        if not settings.voice_check_on(app):
+            log("SYSTEM", f"Voice check off: accepted speech that matched your voice {score:.2f}")
+            return True
+        log("IGNORED", f"Not your voice (match {score:.2f}, needed {voiceid.threshold:.2f}): {where}")
+        if keep:
+            keep_recording(audio, "", "other voice", where=where, match=score)
+        if where == "answer":
+            n = app.__dict__.get("_answers_turned_away", 0) + 1
+            app.__dict__["_answers_turned_away"] = n
+            if n > 3:
+                until = (datetime.now() + timedelta(days=1)).isoformat(timespec="minutes")
+                app.store.set_state("only_my_voice_off_until", until)
+                app.__dict__["_answers_turned_away"] = 0
+                log("SYSTEM", f"Only my voice paused until {until}: it turned {n} answers in a row away")
+                app.add_message("actos", t("I couldn't recognize your voice in your last answers, so I stopped checking "
+                                           "voices until tomorrow. Settings > Voice: Learn my voice again.", "Stimmprüfung pausiert."))
+        return False
 
     brain, app = build(confirm, announce=voice.say)
     holder["app"] = app
@@ -506,6 +532,14 @@ def voice_mode():
     app.interrupt = interrupt
     app.mic = {"ok": True, "name": mic.device_name, "reason": "", "source": mic}
     log("SYSTEM", f"Microphone: {mic.device_name}")
+
+    def check_room():   # 6.5: the silent microphone test at every start, for the report
+        from engine.audio import room_check
+        result = room_check(mic)
+        if not getattr(app, "mic_test", None) or app.mic_test.get("auto"):
+            app.mic_test = result
+        log("SYSTEM", result["summary"])
+    threading.Thread(target=check_room, daemon=True).start()
     banner(wake_display(), brain.label, OS_NAME)
     panel_api.start(app)
 
@@ -540,13 +574,7 @@ def voice_mode():
 
     def from_sam(audio, short_ok):
         """3.9: False when the voiceprint says it's somebody else (TV, radio, other people)."""
-        verdict, score = voiceid.check(audio, short_ok=short_ok)
-        if verdict is False:
-            log("IGNORED", f"Not your voice (match {score:.2f})")
-            return False
-        if verdict and score is not None:
-            voiceid.adapt(audio, score)
-        return True
+        return voice_matches(audio, short_ok=short_ok, where="follow-up", keep=False)
 
     def learn_voice():
         """3.9: Sam reads four sentences; ActOS keeps his voiceprint. Each recording is checked: it must

@@ -709,6 +709,8 @@ class ActOS:
         if source is not None:  # live: the watchdog may be reconnecting right now
             mic = {"ok": source.ok, "name": source.device_name or "reconnecting…", "reason": "",
                    "level": round(source.level, 2) if source.ok else 0.0}
+            if source.ok and hasattr(source, "loudness"):
+                mic.update(source.loudness())   # 6.5: dBFS of your speech, percent clipped, advice
         else:
             mic = {"ok": False, "name": "", "reason": self.mic.get("reason", ""), "level": 0.0}
         cloud = getattr(self.brain, "last_used", "local") == "cloud" and self.busy
