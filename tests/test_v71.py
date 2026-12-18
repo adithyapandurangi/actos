@@ -47,3 +47,19 @@ def test_transcribe_uses_the_phrase_and_unprimed_stays_unprimed():
 def test_the_old_priming_sentence_is_gone():
     src = (ROOT / "app" / "engine" / "audio.py").read_text()
     assert 'initial_prompt=f"The assistant is called' not in src
+
+
+def test_tests_never_show_real_desktop_notices():
+    """The email tests used to pop "New task from email" notices for made-up emails on the real desktop."""
+    import subprocess
+    from actos import core
+    calls = []
+    real_popen = subprocess.Popen
+    subprocess.Popen = lambda *a, **k: calls.append(a)
+    try:
+        core.notify_desktop("New task from email", "Pay invoice 42 (from Anna Weber)")
+    finally:
+        subprocess.Popen = real_popen
+    assert calls == []
+    import conftest
+    assert ("New task from email", "Pay invoice 42 (from Anna Weber)") in conftest.DESKTOP_NOTICES

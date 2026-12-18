@@ -351,6 +351,8 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - **Microphone level on this laptop: Capture 80 %, no boost.** At 60 % a normal sentence peaked at -36 dBFS (too
   quiet); at 80 % it peaks near -9 dBFS with no clipping. Your own level is kept; change it with Louder/Quieter in
   Settings > Voice.
+- **Tests no longer show desktop notices.** Running the test suite used to pop "New task from email" notices for
+  made-up emails ("Pay invoice 42 (from Anna Weber)") on the real desktop. tests/conftest.py now catches them.
 
 ## Version 7.0: MCP, more tools from other programs, and ActOS for Claude
 

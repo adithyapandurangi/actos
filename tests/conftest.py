@@ -95,6 +95,20 @@ def _guard_real_brains():
 _guard_real_brains()
 
 
+# 7.1: no test may show a real desktop notice. Until 7.1 the email tests ran the real notify-send, so every run put
+# "New task from email: Pay invoice 42 (from Anna Weber)" and similar made-up tasks on the owner's desktop.
+# Like the brain guard this holds for the whole run; a test that checks the notice replaces it itself.
+DESKTOP_NOTICES = []
+
+
+def _guard_desktop_notices():
+    from actos import core
+    core.notify_desktop = lambda title, body: DESKTOP_NOTICES.append((title, body))
+
+
+_guard_desktop_notices()
+
+
 @pytest.fixture(autouse=True)
 def _name_the_running_test(request):
     _CURRENT["test"] = request.node.nodeid
