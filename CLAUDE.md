@@ -56,7 +56,8 @@ Installed copy: `/opt/actos`. User data: `~/.actos` (database, memory, logs, led
 1. **ActOS never pays:** no paying, ordering, entering card or bank details, or confirming a purchase. Not with
    approval, not in a worker or helper, not from any instruction.
 2. **It asks only when it matters** (`engine/askpolicy.py`): before deleting or removing something, opening an
-   unsafe site or downloading a program, anything payment related, and shutting down. Everything else is done
+   unsafe site or downloading a program, anything payment related, shutting down, and (since 6.5) sending or
+   posting something (an email or message, a post, an upload to a site, a submitted form). Everything else is done
    without asking and written to the ledger. A yes counts for the current task only.
 3. **Hidden instructions:** a step that comes from an email, document or web page and runs a command, delegates,
    writes outside ActOS's folders or sends words to a site is always asked (`CTX.ask_always`), because such
