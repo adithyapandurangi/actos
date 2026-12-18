@@ -882,6 +882,7 @@ def create_report(app):
     src = app.mic.get("source")
     section("Microphone in ActOS", f"{src.device_name if src else 'none'}; working: {getattr(src, 'ok', False)}; "
             f"reconnects: {getattr(src, 'reconnects', 0)}; reason: {app.mic.get('reason', '')}")
+    section("Listening switched on or off (last 5)", "\n".join(app.listening_history()) if hasattr(app, "listening_history") else "")
     section("Microphone hardware (arecord -l)", _run(["arecord", "-l"]))
     section("Audio inputs (wpctl)", _run("wpctl status | sed -n '/Sources:/,/Filters:/p'"))
     section("Default input", _run(["pactl", "get-default-source"]))

@@ -330,10 +330,8 @@ def _mail_tasks(text):
     return "\n".join(f"#{t['id']} {t['title']}" for t in mails)
 
 
-@tool("stop_listening", "Turn the microphone off until the user switches listening on again on the screen.")
-def t_stop_listening():
-    need_app().set_listening(False)
-    return "Microphone off. Tap Start listening on the screen when you want me to listen again."
+# 6.5: there is no stop_listening tool. A misheard sentence made the brain switch the microphone off
+# (17 Dec 2026). Only the Stop listening button, or the words themselves (STOP_LISTENING in actos_main.py), do it.
 
 
 UPLOAD_WORDS = re.compile(r"\b(upload|uploaded|file|attached|attachment|document|this letter|the letter|photo|picture|"
