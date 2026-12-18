@@ -830,7 +830,7 @@ def finish(result, open_after):
 
 @tool("install_software", "Install a program and set it up to open from the app list: from a file (.deb, .AppImage, "
       ".snap, .flatpak, .zip, .tar.gz), a folder (a Python or Node project, an install script), a download link, or "
-      "just its name, like Falcon Studio or VLC (it looks in Downloads, Desktop, Documents and Applications first, "
+      "just its name, like Blender or VLC (it looks in Downloads, Desktop, Documents and Applications first, "
       "then Ubuntu's app sources). Starts it once to check it works. Asks first.",
       {"what": S("a file or folder path, a download link, or the program's name"),
        "open_after": B("start it once after installing to check it works (default true)")}, ["what"])
@@ -946,7 +946,7 @@ engine_tools.TOOL_GROUPS.append((re.compile(r"\b(install|installier|download|her
                                             r"snap|flatpak|hari ?terr?a|studio|program|software|app)\b", re.I),
                                  ["install_software", "download_file", "run_command", "open_app"]))
 engine_brain.EXTRA_ACT_RULES += [
-    "To install a program (a file in Downloads, a download link, or just a name like Falcon Studio), use "
+    "To install a program (a file in Downloads, a download link, or just a name like Blender), use "
     "install_software: it finds the file, installs it whatever its type, and checks that it starts. If it reports an "
     "error, fix the cause (install the missing package with run_command, find the right file) and try again. A long "
     "install continues in the background and reports when done: don't start it again, and don't wait for it. To end "
@@ -957,7 +957,7 @@ engine_brain.EXTRA_ACT_RULES += [
     "other browser_ tools; open_website only shows a page.",
 ]
 engine_brain.EXTRA_ROUTER_EXAMPLES += [
-    '"install Falcon Studio" -> {"mode":"act"}',
+    '"install Blender" -> {"mode":"act"}',
     '"download VLC and install it" -> {"mode":"act"}',
     '"stop the installation" -> {"mode":"act"}',
 ]

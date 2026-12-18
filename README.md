@@ -341,6 +341,19 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 7.2: "Okay Nova, do this" in one breath, and the cloud brain is used again
+
+- **The wake phrase and the command in one breath.** The small wake recognizer often wrote only the command
+  ("Open the text editor and write hello") and left "Okay Nova" out, even at slightly different volumes. Now, for
+  longer speech, the first piece up to the first pause is also heard on its own; when that is the wake phrase,
+  ActOS wakes and the command comes from the whole sentence.
+- **The cloud brain was never used.** One rule sent with every request gave the name of a confidential project as
+  an example of a program name, so every request counted as confidential and stayed on the slower local brain. The
+  examples are now neutral (Blender, VLC), and a test checks that no rule, tool description or prompt holds a
+  confidential word.
+- **Writing in an app types into it.** "Open the text editor and write hello" saved a file in Documents and said it
+  wrote in the editor. A new rule: open the app, then type into it; write a file only when asked for one.
+
 ## Version 7.1: "Okay Nova" heard on a real voice, microphone at 80 %
 
 - **The wake phrase is heard more reliably.** The small recognizer that listens for the wake phrase is now primed

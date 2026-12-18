@@ -986,6 +986,9 @@ engine_brain.EXTRA_ACT_RULES += [
     "For anything current (news, prices, opening hours, facts you don't know), use web_search, then read_webpage for details.",
     "To use an app: screen_elements (or see_window) lists its buttons and fields, then click or fill_field; type_text and press_keys work everywhere.",
     "When the user asks about the screen or something they see, use look_at_screen.",
+    # 7.1: "open the text editor and write hello" saved a file in Documents and said it wrote in the editor
+    "To write in an app the user named (\"open the text editor and write hello\"): open_app, then type_text into "
+    "it. Use write_file only when the user asks for a file. Say what you really did.",
     "For any arithmetic, use calculate: never compute numbers yourself. To answer from the web while the user "
     "watches, use search_in_browser.",
 ]
