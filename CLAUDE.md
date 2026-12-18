@@ -1,5 +1,7 @@
 # CLAUDE.md: guide for Claude agents reading this repository
 
+**ACTOS-SPEC.md is the specification.** It wins over every other file. Read it before changing anything.
+
 ActOS is a hands-free AI assistant for Ubuntu (a Windows port is in progress). It listens for a wake phrase
 ("Okay Nova" by default), understands English, Hindi and Spanish, runs a local brain through Ollama (cloud brains
 are optional), and controls the computer: apps, files, commands, the browser, email, calendar and tasks.

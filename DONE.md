@@ -89,3 +89,13 @@ it is now checked right before acting.
   Replaced with Blender; a test checks that rules, router examples, tool descriptions and the cloud prompt hold no
   confidential word.
 - Rule: to write in an app, open it and type_text; write_file only for a file.
+
+## ACTOS-SPEC.md 1.1 (18 Dec, 15:44)
+
+- The spec is in the source and wins over every other file. CLAUDE.md points to it first.
+- Status corrected (section 0.5): F-01 built (7.2 one-breath wake), F-20 works (owner allowed screenshots 14:44),
+  F-71 built (7.2 fix). F-31 stays built: on 18 Dec ActOS opened the text editor but saved a file instead of typing
+  (7.2 adds the rule to type into the app); owner to confirm.
+- Section 8: the README sentences "stays off, even after a restart" and "asks before installing apps" fixed (D3, D7).
+- Not built yet, waiting for TASKS.md (section 0.3): tests/test_decisions.py (one test per D1 to D19),
+  FEATURES.md, the dev/ stages, and F-30 (Freefall-style live mode).
