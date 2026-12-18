@@ -341,6 +341,30 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.5: fixes from the 15 to 18 December reports
+
+- **Stop listening only when you say so.** The brain can no longer switch the microphone off by itself. Saying
+  "stop listening" still works. The window shows "Microphone off: tap to turn on", and the report lists the last
+  5 times listening was switched on or off and why. After a restart ActOS always listens.
+- **Microphone levels.** ActOS sets the microphone hardware to 60 % with no extra boost at start (it was at
+  +30 dB and clipped), and keeps any level you set yourself (ACT_MIC_LEVELS=off leaves it alone). Settings >
+  Voice has a level meter that says too loud, too quiet or good, with Quieter and Louder buttons. ActOS measures
+  the room noise at start. "Only my voice" can be switched off, and switches itself off for a day when it turns
+  away more than 3 of your answers. The report lists missed speech and why it was missed.
+- **A question nobody answered is not a no.** ActOS asks twice, then waits 2 minutes on the screen. With no clear
+  answer it puts "Waiting for your answer: ..." on the task list instead of treating it as no.
+- **Email.** Checked every 10 minutes even when the brain is busy (it tries again a minute later). Emails it
+  couldn't sort are retried 3 times, then shown under "Couldn't sort, please look". A line under the task lists
+  says when email was last checked and what came of it. New tasks from email are announced and shown as a
+  desktop notification.
+- **Clear several tasks at once.** Tick tasks (or a whole list) and press "Clear selected"; Undo brings them
+  back. The list keeps its place when it refreshes. Also on the phone page.
+- **Tool errors fixed.** A number given where text was expected no longer breaks a tool. Web search during an
+  outage says "The internet isn't working right now" and tries again once the connection is back. The local log
+  says which confidential word made a request stay on this computer; the report hides the word.
+- **ActOS asks before sending or posting:** sending an email or message, posting, publishing, uploading to a site,
+  submitting a form. One yes counts for the current task.
+
 ## Version 6.4: the right wake phrase on screen
 
 The start banner said "Say Hey Jarvis" even though ActOS listens for "Okay Nova". The banner and the panel now
