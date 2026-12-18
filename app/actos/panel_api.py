@@ -20,7 +20,7 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 TOKEN_FILE = DATA / "panel.token"
 # 4.2: what only the desktop (this laptop, with the secret) may do; a paired phone gets everything else
 DESKTOP_ONLY = ("/cloud", "/settings", "/update", "/approvals", "/report", "/workers/action", "/restart",
-                "/voice", "/open_url", "/mictest", "/mic/", "/brain", "/memory", "/phone", "/ghphone")
+                "/voice", "/open_url", "/mictest", "/mic/", "/screen/", "/brain", "/memory", "/phone", "/ghphone")
 
 
 def token():
@@ -380,6 +380,13 @@ def start(app=None):
                 from engine import miclevels
                 ok, msg = miclevels.step(1 if (body.get("step") or 0) > 0 else -1)
                 return self._send({"ok": ok, "message": msg})
+            if self.path == "/screen/test":   # 6.6: Settings > Report: can ActOS see the screen?
+                from actos import abilities
+                try:
+                    abilities.screenshot()
+                    return self._send({"ok": True, "message": abilities.way_words()})
+                except Exception as e:
+                    return self._send({"ok": False, "message": str(e)})
             if self.path == "/listening":
                 app.set_listening(bool(body.get("on")))
                 return self._send({"ok": True, "listening": app.listening})

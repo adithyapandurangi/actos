@@ -341,6 +341,17 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.6: seeing the screen on Wayland
+
+- **Screenshots through Ubuntu's permission.** On Ubuntu with Wayland, gnome-screenshot only gives an empty picture,
+  so "look at the screen" failed. ActOS now asks Ubuntu for the screenshot. The first time, Ubuntu asks if ActOS
+  may take screenshots: click Allow, and it works from then on without asking. The picture is kept in ActOS's own
+  folder (the last 5), not in Pictures.
+- If there's no answer, ActOS says to click Allow; if screenshots never work, it says to pick "Ubuntu on Xorg" at
+  the login screen. gnome-screenshot and the other tools are still tried on X11.
+- **Settings > Report** shows which way works and has a "Test seeing the screen" button. The report has a
+  "Seeing the screen" section.
+
 ## Version 6.5: fixes from the 15 to 18 December reports
 
 - **Stop listening only when you say so.** The brain can no longer switch the microphone off by itself. Saying

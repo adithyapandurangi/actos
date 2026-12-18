@@ -303,12 +303,72 @@ def t_calculate(expression, show=True):
 
 
 # ------------------------------------------------------------------ the screen
+PORTAL = str(OS_DIR / "screen_portal.py") if (OS_DIR / "screen_portal.py").exists() else str(Path(__file__).resolve().parents[1] / "screen_portal.py")
+PORTAL_WAIT = 60          # seconds the first screenshot waits for Allow
+SCREEN_WAY = DATA / "screen-way.json"
+XORG_HINT = ("If screenshots never work, log out, click the gear at the bottom right of the login screen, and pick "
+             "“Ubuntu on Xorg”.")
+
+
+def _note_way(way, detail=""):
+    """6.6: which way of seeing the screen works, for Settings and the report."""
+    try:
+        SCREEN_WAY.write_text(json.dumps({"way": way, "detail": detail, "at": time.strftime("%Y-%m-%d %H:%M")}))
+    except OSError:
+        pass
+
+
+def screen_way():
+    try:
+        return json.loads(SCREEN_WAY.read_text())
+    except (OSError, ValueError):
+        return {"way": "", "detail": "not tried yet", "at": ""}
+
+
+def way_words(way=None):
+    """6.6: the way of seeing the screen, in words for Settings and the report."""
+    w = way if way is not None else screen_way()
+    names = {"portal": "through Ubuntu's screenshot permission (asked once)", "gnome-screenshot": "with gnome-screenshot",
+             "grim": "with grim", "import": "with ImageMagick", "spectacle": "with Spectacle"}
+    if w.get("way") in names:
+        return "Works " + names[w["way"]] + (f", last used {w['at']}." if w.get("at") else ".")
+    return "Not working yet: " + (w.get("detail") or "not tried yet") + "."
+
+
+def _portal(path):
+    """The desktop portal (6.6): the only way on Ubuntu with Wayland. Asks once, then works."""
+    if not Path(PORTAL).exists() or not Path("/usr/bin/python3").exists():
+        return None, "no portal helper"
+    try:
+        r = run(["/usr/bin/python3", PORTAL, str(path), str(PORTAL_WAIT)], timeout=PORTAL_WAIT + 20)
+        data = json.loads((r.stdout or "").strip().splitlines()[-1])
+    except (subprocess.TimeoutExpired, ValueError, IndexError) as e:
+        return None, f"portal helper: {e}"
+    if data.get("ok") and path.exists() and path.stat().st_size > 1000:
+        return path, ""
+    return None, data.get("why", "error") + ": " + str(data.get("error", ""))
+
+
 def screenshot():
-    """Saves a screenshot and returns its path. Tries the methods that work on GNOME, other Wayland desktops and X11."""
+    """Saves a screenshot and returns its path. 6.6: the desktop portal first on Wayland (asked once), then the
+    tools that work on X11 and other desktops. Which way worked is kept for Settings and the report."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     path = SHOTS / f"screen-{int(time.time())}.png"
     for old in sorted(SHOTS.glob("screen-*.png"))[:-5]:
         old.unlink(missing_ok=True)
+    portal_why = ""
+    if os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland" or os.environ.get("WAYLAND_DISPLAY"):
+        got, portal_why = _portal(path)
+        if got:
+            _note_way("portal")
+            return got
+        if portal_why.startswith("timeout"):
+            _note_way("", "waiting for Allow")
+            raise RuntimeError("I asked Ubuntu for a screenshot. Please click Allow in the window that came up "
+                               "(it's asked only once), then ask me again.")
+        if portal_why.startswith("denied"):
+            _note_way("", "screenshots not allowed")
+            raise RuntimeError("Ubuntu said no to the screenshot. Ask me again and click Allow. " + XORG_HINT)
     attempts = [["gnome-screenshot", "-f", str(path)], ["grim", str(path)], ["import", "-window", "root", str(path)],
                 ["spectacle", "-b", "-n", "-o", str(path)]]
     for cmd in attempts:
@@ -318,8 +378,10 @@ def screenshot():
             except subprocess.TimeoutExpired:
                 continue
             if path.exists() and path.stat().st_size > 1000:
+                _note_way(cmd[0])
                 return path
-    raise RuntimeError("I can't take screenshots here; install gnome-screenshot")
+    _note_way("", portal_why or "no screenshot tool worked")
+    raise RuntimeError("I can't take screenshots here. " + XORG_HINT)
 
 
 def _sees(model):

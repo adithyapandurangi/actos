@@ -1133,7 +1133,13 @@ async function loadSetting(k, b) {
   if (k === "report") {
     b.innerHTML = `<div class="form"><h2 style="margin:0">Report a problem</h2>
       <p class="help">Creates one file in Downloads with everything needed to find a problem: microphone, brains, email, calendar, internet and recent errors. Passwords and keys are left out. Attach it in your chat with Claude.</p>
-      <div class="row"><button class="btn primary" id="rbtn">Create report</button></div><p class="result" id="rres"></p></div>`;
+      <div class="row"><button class="btn primary" id="rbtn">Create report</button></div><p class="result" id="rres"></p>
+      <h2 style="margin:18px 0 0">Seeing the screen</h2>
+      <p class="help" id="scrway">Loading…</p>
+      <p class="help">On Ubuntu with Wayland, Ubuntu asks once if ActOS may take screenshots. Click Allow.</p>
+      <div class="row"><button class="btn" id="scrtest">Test seeing the screen</button></div><p class="result" id="scrres"></p></div>`;
+    api("/settings").then(c => { $("scrway").textContent = c.screen_way || "Not tried yet."; });
+    $("scrtest").onclick = async () => { $("scrres").textContent = "Taking a screenshot… if Ubuntu asks, click Allow."; const r = await api("/screen/test", {}); result("scrres", r.ok, r.message); };
     $("rbtn").onclick = async () => { $("rres").textContent = "Creating…"; const r = await api("/report", {}); result("rres", r.ok, r.ok ? "Saved: " + r.message : r.message); };
   }
 }

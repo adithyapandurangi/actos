@@ -207,9 +207,18 @@ def public(app):
             "wake_phrase": CFG["wake_phrase"], "mail_sort_cloud": bool(s.get("mail_sort_cloud")), "cloud_ready": _cloud_ready(),
             "mail_accounts": accounts_view(app), "ms_app_id_saved": bool(s.get("ms_client_id") or env("MS_CLIENT_ID", "")),
             "speech_language": CFG.get("speech_language") or CFG["language"], "speech_languages": SPEECH_LANGUAGES,
-            "mic_test": getattr(app, "mic_test", None), "mic_level": _mic_level(),
+            "mic_test": getattr(app, "mic_test", None), "mic_level": _mic_level(), "screen_way": _screen_way(),
             "only_my_voice": CFG.get("only_my_voice", True), "only_my_voice_paused": only_my_voice_paused(app),
             "microphone": (app.mic.get("source").device_name if app.mic.get("source") else "") or "none found"}
+
+
+def _screen_way():
+    """6.6: how ActOS sees the screen (Settings > Report and the report)."""
+    try:
+        from actos import abilities
+        return abilities.way_words()
+    except Exception as e:
+        return f"unknown ({e})"
 
 
 def _cloud_ready():
@@ -943,6 +952,7 @@ def create_report(app):
     section("Microphone test", json.dumps(getattr(app, "mic_test", None) or "not run yet (Settings > Voice > Test the microphone)"))
     section("Missed speech (last 20, newest last)", _missed_speech())
     section("Microphone levels set by ActOS", json.dumps(_mic_level()))
+    section("Seeing the screen", _screen_way())
     section("Microphone settings", _run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]) + "\n" +
             _run(["sh", "-c", "amixer -c 0 sget 'Internal Mic Boost' 2>/dev/null; amixer -c 0 sget Capture 2>/dev/null | tail -2"]))
     try:
