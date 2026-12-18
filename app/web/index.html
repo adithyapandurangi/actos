@@ -517,7 +517,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 
         <button type="button" data-s="cloud" aria-pressed="false">Cloud brain</button><button type="button" data-s="email" aria-pressed="false">Email</button>
         <button type="button" data-s="calendar" aria-pressed="false">Calendar</button><button type="button" data-s="voice" aria-pressed="false">Voice &amp; mic</button>
         <button type="button" data-s="workers" aria-pressed="false">Workers</button><button type="button" data-s="approvals" aria-pressed="false">Approvals</button>
-        <button type="button" data-s="phone" aria-pressed="false">Phone</button><button type="button" data-s="report" aria-pressed="false">Report a problem</button>
+        <button type="button" data-s="phone" aria-pressed="false">Phone</button><button type="button" data-s="connections" aria-pressed="false">Connections</button><button type="button" data-s="report" aria-pressed="false">Report a problem</button>
       </nav>
       <div class="card" id="sbody"></div>
     </div>
@@ -1129,6 +1129,27 @@ async function loadSetting(k, b) {
       <div id="ghbox"></div></div>`;
     $("ptoggle").onclick = async () => { await api("/phone", {enabled: !p.enabled}); showSetting("phone"); };
     showGithubPhone();
+  }
+  if (k === "connections") {   // 7.0: MCP servers give ActOS more tools
+    const c = await api("/mcp");
+    const rows = (c.servers || []).map(s => `<div class="row" style="align-items:center;gap:10px">
+        <label class="chip"><input type="checkbox" data-mcpon="${esc(s.name)}" ${s.enabled ? "checked" : ""} style="width:auto;margin-right:6px">${esc(s.how)}</label>
+        <span class="help">${s.state === "connected" ? `connected, ${s.tools.length} tool(s)` : s.state === "failed" ? "didn't connect: " + esc(s.error) : esc(s.state)}${s.local ? " · on this computer" : ""}${s.refused.length ? ` · ${s.refused.length} about paying left out` : ""}</span>
+        <button class="btn" data-mcprm="${esc(s.name)}">Remove</button></div>`).join("");
+    b.innerHTML = `<div class="form"><h2 style="margin:0">Connections (MCP servers)</h2>
+      <p class="help">An MCP server gives ActOS more tools, for example a calendar, Slack or a database. ActOS's rules apply to them: it never pays, asks before sending or deleting, and confidential material only goes to servers on this computer.</p>
+      ${c.library ? "" : '<p class="help">The MCP part isn\'t installed yet. Update ActOS once (the Update button).</p>'}
+      ${rows || '<p class="help">No servers yet.</p>'}
+      <h2 style="margin:18px 0 0">Add a server</h2>
+      <label for="mcpname">Name</label><input id="mcpname" placeholder="calendar">
+      <label for="mcpcmd">Command that starts it (or leave empty and give an address)</label><input id="mcpcmd" placeholder="npx -y some-mcp-server">
+      <label for="mcpurl">Address of a remote server</label><input id="mcpurl" placeholder="https://example.com/mcp">
+      <label class="chip"><input type="checkbox" id="mcplocal" style="width:auto;margin-right:6px">It runs on this computer and keeps data here (may see confidential material)</label>
+      <div class="row"><button class="btn primary" id="mcpadd">Add</button></div><p class="result" id="mcpres"></p>
+      <p class="help">ActOS can also be an MCP server for Claude Code: <code>claude mcp add actos -- /usr/local/bin/actos mcp</code></p></div>`;
+    b.querySelectorAll("[data-mcpon]").forEach(el => el.onchange = async () => { const r = await api("/mcp/switch", {name: el.dataset.mcpon, on: el.checked}); result("mcpres", r.ok, r.message); setTimeout(() => showSetting("connections"), 1500); });
+    b.querySelectorAll("[data-mcprm]").forEach(el => el.onclick = async () => { const r = await api("/mcp/remove", {name: el.dataset.mcprm}); result("mcpres", r.ok, r.message); showSetting("connections"); });
+    $("mcpadd").onclick = async () => { const r = await api("/mcp/add", {name: $("mcpname").value, command: $("mcpcmd").value, url: $("mcpurl").value, local: $("mcplocal").checked}); result("mcpres", r.ok, r.message); if (r.ok) setTimeout(() => showSetting("connections"), 3000); };
   }
   if (k === "report") {
     b.innerHTML = `<div class="form"><h2 style="margin:0">Report a problem</h2>

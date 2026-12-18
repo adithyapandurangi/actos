@@ -1597,6 +1597,11 @@ class ActOS:
         if self.calendar.enabled:
             log("CAL", f"Calendar: {len(self.calendar.urls)} link(s)")
         log("MAIL", f"Email: {', '.join(getattr(self.mail, 'addresses', lambda: [self.mail.user])())}" if self.mail.enabled else "Email: not set up")
+        try:   # 7.0: MCP servers from ~/.actos/mcp.json, connected in the background (none at first)
+            from . import mcp_client
+            mcp_client.start()
+        except Exception as e:
+            log("ERROR", f"MCP: {e}")
         try:
             self.last_update_check = datetime.now()
             self.check_update(datetime.now(), ask_now=True)
