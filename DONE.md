@@ -1,6 +1,6 @@
 # DONE.md: what was done from TASKS.md
 
-All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.0) and pushed.
+All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.1) and pushed.
 
 Written by Claude Code while the owner was asleep (18 to 19 Dec 2026). Each task is one commit in the public
 repository; the commit body says why, which files, and the test counts.
@@ -68,3 +68,11 @@ it is now checked right before acting.
   client can't do yet. Reading Gmail and the calendar works as before.
 - At 02:24 the microphone was switched off while you slept, with no speech heard just before, so most likely the
   button. 6.4 didn't log who did it; since 6.5 the report says.
+
+## Version 7.1 (owner checks, 18 Dec afternoon)
+
+- Screenshots through Ubuntu's permission: the owner clicked Allow; screen-way.json says "portal", 14:44.
+- Microphone on the owner's voice: at 60 % a sentence peaked at -36 dBFS (too quiet). Set Capture to 80 %, no boost:
+  peak -9.4 dBFS, no clipping, room -64.5 dBFS.
+- "Okay Nova" was heard as "Open over" and "Okay, no word". The wake recognizer is now primed with the phrase itself;
+  tested on 40 kept recordings and 45 noise clips: 2 of 2 wakes, 0 false wakes. tests/test_v71.py (3 tests).
