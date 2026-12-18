@@ -40,7 +40,7 @@ SENDING = re.compile(r"\bthis (sends|posts)\b", re.I)
 def sending_step(tool, args):
     """6.5: a step that sends or posts something in your name, described for the question, or "" if not."""
     args = args or {}
-    if tool in ("click", "browser_click"):
+    if tool in ("click", "browser_click", "click_element"):
         label = str(args.get("name") or args.get("text") or "")
         if SEND_BUTTON.match(label):
             return f"clicking “{label.strip()}”"

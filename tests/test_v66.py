@@ -142,3 +142,106 @@ def test_the_helper_reports_places_inside_the_window():
     The helper keeps screen places only when they differ from one control to the next."""
     text = (ROOT / "app" / "atspi_helper.py").read_text()
     assert "Atspi.CoordType.WINDOW" in text and 'screen_places=real' in text
+
+
+# ---------------------------------------------------------------- 6.8 (task 5.3): acting on the screen
+@pytest.fixture
+def desk(monkeypatch):
+    """A fake window, a fake accessibility helper and a fake ydotool: nothing on the real screen moves."""
+    state = {"tree": json.loads(json.dumps(FAKE_TREE)), "acts": [], "keys": [], "click_fails": False,
+             "fill_fails": False, "spot": None}
+
+    def atspi(*a):
+        if a[0] == "elements":
+            return json.loads(json.dumps(state["tree"]))
+        if a[0] == "click":
+            if state["click_fails"]:
+                raise RuntimeError("'x' can't be clicked")
+            state["acts"].append(("click", a[1]))
+            return {"result": f"Clicked {a[1]}"}
+        if a[0] == "fill":
+            if state["fill_fails"]:
+                raise RuntimeError("can't be typed into")
+            state["acts"].append(("fill", a[1], a[2]))
+            return {"result": f"Entered text into {a[1]}"}
+        return {}
+    monkeypatch.setattr(abilities, "atspi", atspi)
+    monkeypatch.setattr(abilities, "ydotool", lambda *a, stdin=None: state["keys"].append(a))
+    monkeypatch.setattr(abilities, "vision_spot", lambda what: state["spot"])
+    monkeypatch.setattr(abilities, "t_type_text", lambda text, terminal=False: state["acts"].append(("type", text)) or "Typed")
+    return state
+
+
+def test_click_element_uses_the_apps_own_click_by_name_or_number(desk):
+    assert abilities.t_click_element("write") == "Clicked Write"
+    assert abilities.t_click_element("3") == "Clicked Inbox"
+    assert desk["keys"] == []                                            # no mouse needed
+
+
+def test_click_element_uses_the_mouse_when_the_app_cant_click_and_places_are_known(desk):
+    desk["click_fails"] = True
+    desk["tree"]["items"][0]["screen"] = [110, 140, 80, 30]
+    assert abilities.t_click_element("Write") == "Clicked Write (with the mouse)"
+    assert desk["keys"] == [("mousemove", "-a", "-x", "150", "-y", "155"), ("click", "0xC0")]
+
+
+def test_click_element_finds_the_spot_on_a_screenshot_when_the_window_is_unreadable(desk):
+    desk["tree"]["items"] = []
+    desk["spot"] = (640, 360)
+    assert "found on a screenshot" in abilities.t_click_element("Play")
+    assert desk["keys"][-1] == ("click", "0xC0")
+    desk["spot"] = None
+    assert "couldn't find “Play”" in abilities.t_click_element("Play")
+
+
+@pytest.mark.parametrize("label", ["Pay now", "Place order", "Buy now", "Checkout"])
+def test_click_element_never_pays(desk, label):
+    desk["tree"]["items"].append({"role": "push button", "name": label, "box": [1, 1, 9, 9], "screen": None, "n": 9})
+    out = abilities.t_click_element(label)
+    assert out.startswith("Not done: ActOS never pays") and desk["acts"] == [] and desk["keys"] == []
+    assert abilities.t_click(label).startswith("Not done: ActOS never pays")
+
+
+def test_type_into_fills_the_field_or_clicks_it_and_types(desk):
+    assert abilities.t_type_into("hello", "Search") == "Entered text into Search"
+    assert abilities.t_type_into("hi", "2") == "Entered text into Search"       # by number
+    desk["fill_fails"] = True
+    abilities.t_type_into("hello", "Search")
+    assert ("click", "Search") in desk["acts"] and desk["acts"][-1] == ("type", "hello")
+
+
+def test_type_into_never_types_a_card_number(desk):
+    assert abilities.t_type_into("4111 1111 1111 1111", "Card") == abilities.NO_PAYMENT and desk["acts"] == []
+
+
+def test_scroll_moves_the_wheel(desk):
+    assert abilities.t_scroll("down", 3) == "Scrolled down 3 steps"
+    assert desk["keys"] == [("mousemove", "-w", "--", "0", "-3")]
+    assert abilities.t_scroll("sideways") == "Say up or down."
+
+
+def test_the_new_tools_follow_the_rules():
+    from engine import askpolicy, host, tools
+    for name in ("click_element", "type_into", "scroll"):
+        assert name in tools.HANDS_TOOLS and name in host.NOT_ON_WINDOWS
+    assert {"click_element", "type_into"} <= tools.GUARDED
+    assert askpolicy.sending_step("click_element", {"name": "Send"})
+
+
+def test_the_vision_question_stays_local_and_reads_json(monkeypatch, tmp_path):
+    shot = tmp_path / "s.png"
+    shot.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (1920).to_bytes(4, "big") + (1080).to_bytes(4, "big"))
+    monkeypatch.setattr(abilities, "screenshot", lambda: shot)
+    monkeypatch.setattr(abilities, "vision_model", lambda: "qwen3.5:9b-q8_0")
+    sent = {}
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"message": {"content": '{"found": true, "x": 812, "y": 455}'}}
+    monkeypatch.setattr(abilities.requests, "post", lambda url, **kw: sent.update(url=url, **kw) or R())
+    assert abilities.vision_spot("the Play button") == (812, 455)
+    assert sent["url"].startswith(abilities.CFG["ollama_url"])               # the local brain, not a cloud
+    assert "1920 x 1080 pixels" in sent["json"]["messages"][0]["content"]

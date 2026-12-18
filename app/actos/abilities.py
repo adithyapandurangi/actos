@@ -502,7 +502,134 @@ def t_screen_elements():
 @tool("click", "Click a button, link, menu item or checkbox in the window in front, by its name.",
       {"name": S("the visible name of what to click")}, ["name"])
 def t_click(name):
+    if NEVER_CLICK.search(name or ""):   # rule 1, also on the desktop (6.8)
+        return f"Not done: ActOS never pays or orders. Please click “{name}” yourself."
     return atspi("click", name)["result"]
+
+
+# ------------------------------------------------------------------ 6.8 (task 5.3): acting on the screen
+LEFT_CLICK = "0xC0"         # ydotool 1.0: left button down and up
+VISION_TIMEOUT = 120
+
+
+def _find(items, wanted):
+    """The control called wanted, or number wanted from screen_elements."""
+    w = str(wanted or "").strip()
+    if w.isdigit():
+        n = int(w)
+        return next((i for i in items if i.get("n") == n), None)
+    lw = w.lower()
+    for test in (lambda n: n == lw, lambda n: n.startswith(lw), lambda n: lw in n):
+        found = [i for i in items if test(i.get("name", "").lower())]
+        if found:
+            return found[0]
+    return None
+
+
+def click_at(x, y):
+    """Move the pointer to a place on the screen and click there (ydotool)."""
+    ydotool("mousemove", "-a", "-x", str(int(x)), "-y", str(int(y)))
+    ydotool("click", LEFT_CLICK)
+
+
+def vision_spot(what):
+    """When the window has no readable controls: a screenshot and the local vision brain find the spot. The
+    picture never leaves this computer. Returns (x, y) on the screen, or None."""
+    seer = vision_model()
+    if not seer:
+        return None
+    path = screenshot()
+    data = base64.b64encode(path.read_bytes()).decode()
+    size = ""
+    try:
+        from struct import unpack
+        head = path.read_bytes()[:24]
+        if head[:4] == b"\x89PNG":
+            w, h = unpack(">II", head[16:24])
+            size = f" The picture is {w} x {h} pixels."
+    except Exception:
+        pass
+    r = requests.post(CFG["ollama_url"] + "/api/chat", timeout=VISION_TIMEOUT, json={
+        "model": seer, "stream": False, "think": False, "format": "json",
+        "messages": [{"role": "user", "images": [data], "content":
+                      f"This is a screenshot.{size} Where is “{what}”? Answer only with JSON: "
+                      '{"found": true, "x": <pixels from the left>, "y": <pixels from the top>} '
+                      'or {"found": false}.'}]})
+    r.raise_for_status()
+    try:
+        answer = json.loads(engine_brain.strip_thinking(r.json()["message"]["content"]))
+    except ValueError:
+        return None
+    if answer.get("found") and isinstance(answer.get("x"), (int, float)) and isinstance(answer.get("y"), (int, float)):
+        return int(answer["x"]), int(answer["y"])
+    return None
+
+
+@tool("click_element", "Click a button, link, tab or field in the window in front, by its name or by its number "
+      "from screen_elements. Uses the app's own click first, then the mouse.",
+      {"name": S("the visible name, or the number from screen_elements")}, ["name"])
+def t_click_element(name):
+    name = str(name or "").strip()
+    if NEVER_CLICK.search(name):
+        return f"Not done: ActOS never pays or orders. Please click “{name}” yourself."
+    try:
+        items = elements().get("items", [])
+    except RuntimeError:
+        items = []
+    item = _find(items, name)
+    if item is not None and NEVER_CLICK.search(item.get("name", "")):
+        return f"Not done: ActOS never pays or orders. Please click “{item['name']}” yourself."
+    if item is not None:
+        try:   # the app's own click: needs no place on the screen (works on Wayland)
+            return atspi("click", item["name"])["result"]
+        except RuntimeError as e:
+            log("TOOL", f"click_element: the app's own click didn't work ({e}), using the mouse")
+        if item.get("screen"):
+            box = item["screen"]
+            click_at(box[0] + box[2] // 2, box[1] + box[3] // 2)
+            return f"Clicked {item['name']} (with the mouse)"
+    spot = vision_spot(item["name"] if item else name)
+    if spot:
+        click_at(*spot)
+        return f"Clicked “{name}” at {spot[0]},{spot[1]} (found on a screenshot)"
+    if not items:
+        return f"I can't read this window and couldn't find “{name}” on the screen."
+    return f"There's no “{name}” in this window. Use screen_elements to see what's there."
+
+
+@tool("type_into", "Type text into a field of the window in front, by its name or number from screen_elements "
+      "(empty for the field that has focus).",
+      {"field": S("the field's name or number, empty for the focused field"), "text": S("what to type")}, ["text"])
+def t_type_into(text, field=""):
+    if payment_details_in(text):
+        return NO_PAYMENT
+    field = str(field or "").strip()
+    target = field
+    if field.isdigit():
+        item = _find(elements().get("items", []), field)
+        if item is None:
+            return f"There's no field number {field}. Use screen_elements to see what's there."
+        target = item["name"]
+    try:
+        return atspi("fill", target, text)["result"]
+    except RuntimeError as e:
+        log("TOOL", f"type_into: the field can't be filled directly ({e}), clicking it and typing")
+    if target:
+        clicked = t_click_element(target)
+        if not clicked.startswith("Clicked"):
+            return clicked
+    return t_type_text(text)
+
+
+@tool("scroll", "Scroll the window under the mouse up or down.",
+      {"direction": S("up or down"), "amount": I("how far, 1 to 20 steps, default 5")}, ["direction"])
+def t_scroll(direction, amount=5):
+    steps = max(1, min(20, int(amount or 5)))
+    d = str(direction or "").lower().strip()
+    if d not in ("up", "down"):
+        return "Say up or down."
+    ydotool("mousemove", "-w", "--", "0", str(steps if d == "up" else -steps))
+    return f"Scrolled {d} {steps} steps"
 
 
 @tool("fill_field", "Type text into a field of the window in front (a search box, a form field).",
