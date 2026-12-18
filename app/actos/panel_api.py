@@ -169,6 +169,8 @@ def start(app=None):
                 return self._send(ghphone.status())
             if self.path == "/state":
                 return self._send(app.panel_state())
+            if self.path == "/mail/checked":   # 6.5: each checked email, newest first, and why it got no task
+                return self._send({"items": app.mail_checked()})
             if self.path == "/settings":
                 return self._send(settings.public(app))
             if self.path == "/approvals":
@@ -361,6 +363,9 @@ def start(app=None):
                 app.inputs.put(("mictest", None))
                 app.wakeup.set()
                 return self._send({"ok": True, "message": "Say a sentence after the beep. The result appears in the conversation."})
+            if self.path == "/mail/task":   # 6.5: "Make a task" beside an email that got none
+                ok, msg = app.task_from_checked(str(body.get("key", ""))[:300])
+                return self._send({"ok": ok, "message": msg})
             if self.path == "/mic/level":   # 6.5: Louder / Quieter in Settings > Voice
                 from engine import miclevels
                 ok, msg = miclevels.step(1 if (body.get("step") or 0) > 0 else -1)

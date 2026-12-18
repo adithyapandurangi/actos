@@ -307,3 +307,174 @@ def test_the_voice_question_tries_twice_then_waits_on_the_screen():
     assert 'for attempt, prompt in enumerate((question, t("Yes or no?", "Ja oder nein?"))):' in src
     assert "value = wait_on_screen(app, ANSWER_WAIT)" in src and "return unanswered(app, question, heard)" in src
     assert src.index("app.confirm_text = question") < src.index("voice.say(prompt)")   # the buttons show while it speaks
+
+
+# ---------------------------------------------------------------- 2: email checking you can see
+from datetime import datetime, timedelta
+
+from actos import core
+
+
+def gate(act=True, sender="person", reason="person_waiting"):
+    return {"sender": sender, "about_event": False, "must_act": act, "reason": reason, "evidence": ""}
+
+
+class MailLLM:
+    def __init__(self, answers):
+        self.answers = answers
+
+    def json(self, system, user, schema, num_predict=1200):
+        subject = user.split("Subject: ")[1].split("\n")[0]
+        a = self.answers.get(subject, gate(act=False, reason="none"))
+        if a == "fail":
+            raise RuntimeError("the brain gave no JSON")
+        return a
+
+
+class MailBrain:
+    lock = threading.RLock()
+
+    def __init__(self, answers):
+        self.llm = MailLLM(answers)
+
+
+class Box(Mail):
+    def __init__(self, messages):
+        super().__init__()
+        self.messages, self.fetches, self.fail = messages, 0, None
+
+    @property
+    def enabled(self):
+        return True
+
+    def addresses(self):
+        return ["me@example.com"]
+
+    def fetch_recent(self, seen):
+        self.fetches += 1
+        if self.fail:
+            raise self.fail
+        return [m for m in self.messages if not seen(m["key"])]
+
+
+def letter(subject, sender="Anna Weber <anna@example.com>", bulk=False):
+    return {"key": subject, "bulk": bulk, "subject": subject, "from": sender, "to": "me", "date": "",
+            "message_id": f"<{subject}>", "references": "", "body": "Please send the report.", "reply_to": ""}
+
+
+@pytest.fixture
+def mailapp(tmp_path, monkeypatch):
+    said, notes = [], []
+
+    def make(messages, answers):
+        store = Store(tmp_path / "m.db")
+        a = ActOS(store, Calendar(""), Box(messages), DocumentWatcher(store, ""), MailBrain(answers))
+        a.deliver = lambda item: said.append(item["text"])
+        a.activity = "ready"
+        a.said, a.notes = said, notes
+        monkeypatch.setattr(actos_tools, "APP", a)
+        monkeypatch.setattr(a, "check_update", lambda *x, **k: None)
+        monkeypatch.setattr(a, "check_disk", lambda now: None)
+        monkeypatch.setattr(core, "notify_desktop", lambda title, body: notes.append(body))
+        monkeypatch.setattr(core, "quiet_night", lambda now: False)
+        from actos import sources
+        monkeypatch.setattr(core, "gate_mail", sources.gate_mail)   # the real door (conftest opens it for older tests)
+        monkeypatch.setattr(core, "extract_tasks", lambda llm, ctx, label, extra="": [{
+            "title": "Send Anna the report", "deadline": None, "effort_min": 20, "importance": 4, "consequence": "",
+            "category": "work", "kind": "general", "who": "user", "action": "send the report"}])
+        CTX.untrusted, CTX.run_records, CTX.rag = "", [], None
+        return a
+    return make
+
+
+def test_the_line_under_the_task_list_says_what_was_checked(mailapp):
+    a = mailapp([letter("Report please"), letter("Weekly digest"), letter("Big sale", bulk=True)],
+                {"Report please": gate()})
+    assert a.mail_line() == "Email: not checked yet"
+    a.collect_mail()
+    assert a.mail_line().endswith("· 3 new · 1 task · 2 no action")
+    checked = {m["subject"]: m for m in a.mail_checked()}
+    assert checked["Big sale"]["why"] == "newsletter or advert" and checked["Report please"]["verdict"] == "task"
+    assert checked["Weekly digest"]["from"] == "Anna Weber"
+    a.collect_mail()
+    assert a.mail_line().endswith("· nothing new")
+    assert a.panel_state()["mail_line"] == a.mail_line()
+
+
+def test_make_a_task_from_an_email_that_got_none(mailapp):
+    a = mailapp([letter("Weekly digest")], {})
+    a.collect_mail()
+    assert a.store.all_open() == []
+    ok, title = a.task_from_checked("Weekly digest")
+    assert ok and title == "Look at the email from Anna Weber: Weekly digest"
+    assert [t["title"] for t in a.store.all_open()] == [title]
+    assert a.task_from_checked("gone")[0] is False
+
+
+def test_a_busy_brain_means_another_try_in_one_minute(mailapp):
+    a = mailapp([letter("Report please")], {"Report please": gate()})
+    start = datetime(2026, 12, 18, 9, 0)
+    a.brain.lock.acquire()
+    try:
+        threading.Thread(target=lambda: a.collect(start)).start()
+        time.sleep(0.3)
+    finally:
+        a.brain.lock.release()
+    assert a.mail.fetches == 1 and a.store.all_open() == []
+    a.collect(start + timedelta(seconds=59))
+    assert a.mail.fetches == 1
+    a.collect(start + timedelta(minutes=1))
+    assert a.mail.fetches == 2 and len(a.store.all_open()) == 1
+
+
+def test_an_email_the_brain_couldnt_sort_is_tried_three_times_then_shown(mailapp):
+    a = mailapp([letter("Strange one")], {"Strange one": "fail"})
+    a.collect_mail()
+    a.collect_mail()
+    assert not a.store.seen("Strange one")                    # not final: tried again
+    a.collect_mail()
+    assert a.store.seen("Strange one")
+    assert [m["verdict"] for m in a.mail_checked()] == ["unsorted"]
+    assert "1 couldn't sort" in a.mail_line()
+
+
+def test_a_new_email_task_is_said_once_and_shown_on_the_desktop(mailapp):
+    a = mailapp([letter("Report please")], {"Report please": gate()})
+    a.collect_mail()
+    assert a.said == ["New from email: Send Anna the report."]
+    assert a.notes == ["Send Anna the report (from Anna Weber)"]
+    a.collect_mail()
+    assert len(a.said) == 1
+
+
+def test_no_spoken_email_news_while_you_talk_to_actos(mailapp):
+    a = mailapp([letter("Report please")], {"Report please": gate()})
+    a.busy = True
+    a.collect_mail()
+    assert a.said == [] and len(a.notes) == 1 and len(a.store.all_open()) == 1
+
+
+def test_offline_email_waits_quietly_and_checks_when_the_connection_is_back(mailapp, monkeypatch):
+    from engine import ui
+    lines = []
+    monkeypatch.setattr(core, "log", lambda kind, text: lines.append((kind, text)))
+    a = mailapp([letter("Report please")], {"Report please": gate()})
+    a.mail.fail = OSError("[Errno -3] Temporary failure in name resolution")
+    a.network.state = "no_dns"
+    for _ in range(4):
+        a.collect_mail()
+    assert lines.count(("MAIL", "Email: waiting for internet")) == 1 and not [l for l in lines if l[0] == "ERROR"]
+    assert a.mail_line() == "Email: waiting for internet"
+    a.mail.fail, a.network.state = None, "online"
+    monkeypatch.setattr(core.ActOS, "two_brains_done", True, raising=False)
+    a.store.set_state("two_brains_v33", "1")
+    a.back_online(60)
+    assert a.flags["mail"] is True
+    a.collect(datetime.now())
+    assert len(a.store.all_open()) == 1 and a.mail_line().startswith("Email checked")
+
+
+def test_the_window_shows_the_line_and_the_checked_list():
+    html = (ROOT / "app" / "web" / "index.html").read_text()
+    assert 'id="mailline"' in html and 'api("/mail/checked")' in html and 'api("/mail/task", {key: b.dataset.mk})' in html
+    assert "Couldn't sort, please look" in html

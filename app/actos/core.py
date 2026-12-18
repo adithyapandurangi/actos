@@ -58,6 +58,20 @@ NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "half an"
            "ein": 1, "eine": 1, "einer": 1, "zwei": 2, "drei": 3, "vier": 4, "einer halben": 0.5}
 
 
+MAIL_WHY = {"skip": "nothing to do", "mention": "a security notice, mentioned in the briefing", "info": "information only"}
+
+
+def notify_desktop(title, body):
+    """A desktop notification (Linux: notify-send). Never blocks, never fails loudly."""
+    if not shutil.which("notify-send"):
+        return
+    try:
+        subprocess.Popen(["notify-send", "-a", "ActOS", "-i", "ai.actos.assistant", title, body[:200]],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+
 def snooze_time(text, now):
     """When to ask again, from phrases like 'in two hours', 'tomorrow evening', 'heute Abend'."""
     s = text.lower()
@@ -237,6 +251,9 @@ class ActOS:
     def back_online(self, lasted):
         """The connection is back: restart what the break interrupted, right away instead of on the next schedule."""
         from . import settings as _settings
+        if self.mail.enabled:   # 6.5: email is checked right away
+            self.flags["mail"] = True
+            self.nudge.set()
         try:
             from . import panel_api
             panel_api.sync_lan()
@@ -725,6 +742,7 @@ class ActOS:
                 "activity_log": list(self.activity_log)[-40:], "activity_seq": self.activity_seq,
                 "question": question, "mode": mode, "detail": detail, "reply": self.last_reply, "tasks": tasks, "today": today,
                 "focus_until": focus, "busy": self.busy, "activity": activity, "show_seq": self.show_seq,
+                "mail_line": self.mail_line(),
                 "wake_word": wake_display(), "calendar": self.calendar.enabled,
                 "mic": mic, "cloud": cloud, "conversation": list(self.conversation)[-40:],
                 "conversation_seq": self.conversation_seq}
@@ -1169,15 +1187,25 @@ class ActOS:
                 found += self._add(raw, "document", str(path), f"File: {path}\n\n{text}")
         return found
 
+    DOOR_TRIES = 3   # 6.5: an email the brain failed to sort is tried again on the next rounds, then shown to you
+
     def collect_mail(self, limit=8):
+        self.mail_busy = False
         try:
             messages = self.mail.fetch_recent(self.store.seen)
             self.mail.error = None
+            if self.store.get_state("mail_waiting_net"):
+                self.store.set_state("mail_waiting_net", "")
         except Exception as e:
-            if str(e) != str(self.mail.error):
+            if getattr(self.network, "state", "online") != "online":   # 6.5: offline: one line, not one per round
+                if not self.store.get_state("mail_waiting_net"):
+                    self.store.set_state("mail_waiting_net", "1")
+                    log("MAIL", "Email: waiting for internet")
+            elif str(e) != str(self.mail.error):
                 log("ERROR", f"email: {e}")
             self.mail.error = e
             return 0
+        rnd = {"new": 0, "tasks": 0, "no_action": 0, "unsorted": 0}
         found = processed = 0
         # 4.3: your own name is in many task titles; it never makes two tasks "the same"
         names = getattr(self.mail, "addresses", lambda: [self.mail.user])() or [self.mail.user]   # 5.4: every mailbox
@@ -1186,6 +1214,7 @@ class ActOS:
             if msg["bulk"]:
                 self.store.mark_seen(msg["key"], "bulk")
                 self.note_quiet_mail(msg, {"sender": "marketing"}, "skip")
+                self._checked(msg, "no action", "newsletter or advert", rnd)
                 continue
             if processed >= limit:
                 break
@@ -1193,6 +1222,7 @@ class ActOS:
             if kind == "info":   # 4.1: replies to invitations, receipts, shipping notes: kept in memory, no task
                 self.store.mark_seen(msg["key"], "info")
                 self.note_quiet_mail(msg, {"sender": "info"}, "skip")
+                self._checked(msg, "no action", "a receipt, reply or shipping note", rnd)
                 log("MAIL", f"Info only, no task: “{msg['subject'][:60]}”")
                 from engine.tools import CTX
                 if CTX.rag is not None:
@@ -1209,9 +1239,17 @@ class ActOS:
                 log("ERROR", f"email door: {str(e)[:120]}")
                 gate = ("error", None)
             if gate is None:
+                self.mail_busy = True   # 6.5: the brain is busy: the next round comes in 1 minute, not 10
                 break
-            if gate[0] == "error":   # the brain failed on this one: no guess. It stays in the mailbox and in the log.
-                self.store.mark_seen(msg["key"], "door_error")
+            if gate[0] == "error":   # the brain failed on this one: no guess. 6.5: tried again on the next rounds
+                tries = int(self.store.get_state(f"door_tries:{msg['key']}", "0") or 0) + 1
+                self.store.set_state(f"door_tries:{msg['key']}", str(tries))
+                if tries >= self.DOOR_TRIES:
+                    self.store.mark_seen(msg["key"], "door_error")
+                    self._checked(msg, "unsorted", f"couldn't sort it ({tries} tries), please look", rnd)
+                    log("MAIL", f"Couldn't sort “{msg['subject'][:60]}” after {tries} tries: shown under Couldn't sort")
+                else:
+                    log("MAIL", f"Couldn't sort “{msg['subject'][:60]}”, trying again next round ({tries} of {self.DOOR_TRIES})")
                 continue
             processed += 1
             from engine.tools import CTX
@@ -1222,17 +1260,85 @@ class ActOS:
             if verdict != "task":
                 self.store.mark_seen(msg["key"], verdict)
                 self.note_quiet_mail(msg, g, verdict)
+                self._checked(msg, "no action", MAIL_WHY.get(verdict, "nothing to do") + f" ({g.get('sender', '')})", rnd)
                 log("MAIL", f"No task ({verdict}, {g['sender']}, {g['reason']}, {where}): “{msg['subject'][:60]}”")
                 continue
             tasks = self._llm_idle(lambda: extract_tasks(self.llm, context, "an email to the user", extra=EMAIL_EXTRA))
             if tasks is None:
+                self.mail_busy = True
                 break
             tasks = [x for x in keep_important(tasks, kind) if not is_event_task(x["title"])]
             self.store.mark_seen(msg["key"], "done")
             log("MAIL", f"Read “{msg['subject'][:60]}” ({g['reason']}, {where}): {len(tasks)} task(s)")
+            made = 0
             for raw in tasks:
-                found += self._add(raw, "email", msg["message_id"], context)
+                title = raw.get("title", "")
+                if self._add(raw, "email", msg["message_id"], context):
+                    made += 1
+                    self.announce_mail_task(title, msg)
+            found += made
+            self._checked(msg, "task" if made else "no action",
+                          f"{made} task(s)" if made else "needed you, but the task is already on your list", rnd, tasks=made)
+        self._mail_round(rnd)
         return found
+
+    # ---------- 6.5: email checking you can see
+    def _checked(self, msg, verdict, why, rnd, tasks=0):
+        """Remembers each checked email (sender, subject, why), for the line under the task list."""
+        rnd["new"] += 1
+        rnd["tasks" if verdict == "task" else "unsorted" if verdict == "unsorted" else "no_action"] += 1 if verdict != "task" else tasks
+        items = json.loads(self.store.get_state("mail_checked", "[]") or "[]")
+        sender = re.sub(r"\s*<[^>]*>", "", msg.get("from") or "").strip().strip('"') or (msg.get("from") or "")
+        items.append({"key": msg["key"], "time": datetime.now().strftime("%Y-%m-%d %H:%M"), "from": sender[:80],
+                      "subject": (msg.get("subject") or "")[:120], "verdict": verdict, "why": why[:120],
+                      "message_id": msg.get("message_id", "")})
+        self.store.set_state("mail_checked", json.dumps(items[-60:], ensure_ascii=False))
+
+    def _mail_round(self, rnd):
+        self.store.set_state("mail_round", json.dumps({"time": datetime.now().strftime("%H:%M"), **rnd}))
+
+    def mail_line(self):
+        """'Email checked 10:42 · 6 new · 1 task · 5 no action' (or None before the first check)."""
+        if not self.mail.enabled:
+            return None
+        if self.store.get_state("mail_waiting_net"):
+            return "Email: waiting for internet"
+        try:
+            r = json.loads(self.store.get_state("mail_round", "") or "{}")
+        except ValueError:
+            r = {}
+        if not r:
+            return "Email: not checked yet"
+        parts = [f"Email checked {r['time']}"]
+        if not r.get("new"):
+            parts.append("nothing new")
+        else:
+            parts += [f"{r['new']} new", f"{r['tasks']} task{'s' if r['tasks'] != 1 else ''}", f"{r['no_action']} no action"]
+            if r.get("unsorted"):
+                parts.append(f"{r['unsorted']} couldn't sort")
+        return " · ".join(parts)
+
+    def mail_checked(self):
+        return list(reversed(json.loads(self.store.get_state("mail_checked", "[]") or "[]")))
+
+    def task_from_checked(self, key):
+        """"Make a task" beside an email that got none."""
+        for item in json.loads(self.store.get_state("mail_checked", "[]") or "[]"):
+            if item["key"] == key:
+                title = f"Look at the email from {item['from']}: {item['subject']}"[:160]
+                task_id, created = self.store.add_task(title, source="email", source_ref=item.get("message_id", ""),
+                                                       who="user", importance=3, context=f"From: {item['from']}\nSubject: {item['subject']}")
+                if created:
+                    log("TASK", f"New from email (you asked): {title}")
+                return True, title
+        return False, "That email isn't in the list anymore."
+
+    def announce_mail_task(self, title, msg):
+        """6.5: a new email task is said once (not while you're talking to ActOS) and shown as a desktop notice."""
+        sender = re.sub(r"\s*<[^>]*>", "", msg.get("from") or "").strip().strip('"')
+        if not self.busy and self.activity not in ("listening", "speaking") and not quiet_night(datetime.now()):
+            self.deliver({"type": "say", "text": t(f"New from email: {title}.", f"Neu aus einer E-Mail: {title}.")})
+        notify_desktop("New task from email", f"{title} (from {sender})" if sender else title)
 
     def _sort_cloud(self):
         """The cloud brain for sorting email, when the Email setting says so and a cloud key is set; else None."""
@@ -1460,6 +1566,8 @@ class ActOS:
             self.flags["mail"] = False
             self.last_mail = now
             self.collect_mail()
+            if getattr(self, "mail_busy", False):   # 6.5: the brain was busy: try again in 1 minute
+                self.last_mail = now - self.mail_every + timedelta(minutes=1)
 
     def start(self):
         if not self.listening:   # 6.5: a restart always listens again; the microphone was off before
