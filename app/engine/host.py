@@ -14,7 +14,7 @@ IS_WINDOWS = sys.platform == "win32"
 # "not on Windows yet" instead of failing with a confusing error. run_command is here because its safety checks
 # understand bash, not PowerShell.
 NOT_ON_WINDOWS = {
-    "see_window", "click", "fill_field", "type_text", "press_keys",
+    "see_window", "screen_elements", "click", "fill_field", "type_text", "press_keys",
     "wifi", "bluetooth", "brightness", "battery", "power",
     "install_app", "remove_app", "update_system", "install_software",
     "look_at_screen", "read_screen_text", "run_command",

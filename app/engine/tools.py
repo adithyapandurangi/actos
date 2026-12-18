@@ -106,7 +106,7 @@ class task_scope:
 # Material that can carry instructions aimed at the model. Once a request has read any of it,
 # steps that change something are asked about one by one, and an earlier "yes" no longer counts.
 READS_OUTSIDE = {"delegate_coding_agent": "a coding agent's report", "read_webpage": "a web page", "web_search": "web search results", "read_document": "a document",
-                 "look_at_screen": "the screen", "read_screen_text": "the screen", "see_window": "a window on screen",
+                 "look_at_screen": "the screen", "read_screen_text": "the screen", "see_window": "a window on screen", "screen_elements": "a window on screen",
                  "search_memory": "stored emails and letters", "today_schedule": "calendar entries",
                  "list_tasks": "task titles taken from emails", "explain_priority": "task titles taken from emails",
                  "list_workers": "what a worker found", "browser_open": "a web page"}
@@ -1431,7 +1431,7 @@ def guard(name, args):
 
 
 HANDS = threading.Lock()
-HANDS_TOOLS = {"click", "fill_field", "type_text", "press_keys", "see_window", "look_at_screen", "read_screen_text",
+HANDS_TOOLS = {"click", "fill_field", "type_text", "press_keys", "see_window", "screen_elements", "look_at_screen", "read_screen_text",
                "close_window", "focus_window", "take_screenshot"}
 
 

@@ -19,7 +19,7 @@ are optional), and controls the computer: apps, files, commands, the browser, em
 ## Code map
 
 ```
-VERSION                 build number (66 = version 6.6)
+VERSION                 build number (67 = version 6.7)
 install.sh              installer and updater (apt packages, venv, services, brains); install.ps1 = Windows draft
 actos-update            update command used by the app's Update button (refuses unsigned zips)
 tools/make-public.py    builds this public copy and its scan report
@@ -79,7 +79,7 @@ Installed copy: `/opt/actos`. User data: `~/.actos` (database, memory, logs, led
 - **Tests must never start real programs:** no real install.sh, actos-update, claude, agy, or Ollama
   downloads. Use copies in `tmp_path` and stubs (`tests/conftest.py` blocks Ollama pull, delete, create, push
   and copy).
-- A release: change the code, add `tests/test_vNN.py`, run the whole suite, raise `VERSION` (67 = 6.7), add a
+- A release: change the code, add `tests/test_vNN.py`, run the whole suite, raise `VERSION` (68 = 6.8), add a
   short "Version X.Y" section at the top of the version notes in `README.md`. Release zips are signed with a
   key that is not in this repository.
 - Text that people read (what ActOS says, README, commit messages): plain words, short sentences, no em dashes,

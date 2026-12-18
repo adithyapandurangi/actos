@@ -4,6 +4,7 @@ the same layer screen readers use. Every button, field and menu has a name there
 click "Send" without guessing positions on the screen.
 
   atspi_helper.py list                 controls of the active window, as JSON
+  atspi_helper.py elements             6.7: the same with their places on the screen (x, y, width, height)
   atspi_helper.py click NAME           click a button, link, menu item or checkbox
   atspi_helper.py fill FIELD TEXT      put text into a field (empty FIELD = the focused field)
 
@@ -120,6 +121,28 @@ def controls(win):
     return items
 
 
+def extents(obj, kind=None):
+    """6.7: where a control is: [x, y, width, height], or None. kind is Atspi.CoordType.WINDOW (inside the window,
+    which works on Wayland too) or SCREEN (on Wayland GTK 4 gives 0, 0 for everything there)."""
+    try:
+        comp = obj.get_component_iface()
+        if comp is None:
+            return None
+        r = comp.get_extents(Atspi.CoordType.WINDOW if kind is None else kind)
+        if r.width <= 0 or r.height <= 0:
+            return None
+        return [r.x, r.y, r.width, r.height]
+    except Exception:
+        return None
+
+
+def app_name(win):
+    try:
+        return win.get_application().get_name() or ""
+    except Exception:
+        return ""
+
+
 def best_match(items, wanted, roles):
     wanted = wanted.lower().strip()
     candidates = [(o, r, n) for o, r, n in items if r in roles]
@@ -165,6 +188,18 @@ def main():
     cmd = sys.argv[1]
     if cmd == "list":
         out(window=title, items=[{"role": r, "name": n} for _, r, n in items[:80]])
+    if cmd == "elements":
+        found = []
+        for o, r, n in items[:150]:
+            found.append({"role": r, "name": n, "box": extents(o), "screen": extents(o, Atspi.CoordType.SCREEN),
+                          "kind": "field" if r in EDITABLE else "control"})
+        # screen places are only real when they differ from one control to the next (Wayland gives 0, 0 to all)
+        real = len({tuple(f["screen"][:2]) for f in found if f["screen"]}) > 1
+        for f in found:
+            if not real:
+                f["screen"] = None
+        out(window=title, app=app_name(win), window_size=(extents(win) or [0, 0, 0, 0])[2:], screen_places=real,
+            items=found)
     if cmd == "click":
         target = best_match(items, sys.argv[2], CLICKABLE)
         if not target:

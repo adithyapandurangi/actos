@@ -101,3 +101,44 @@ def test_settings_the_report_and_the_installer_know_about_it():
     from actos import panel_api
     assert "/screen/" in panel_api.DESKTOP_ONLY
     assert "app/screen_portal.py" in (ROOT / "install.sh").read_text()
+
+
+# ---------------------------------------------------------------- 6.7 (task 5.2): the window's controls with places
+FAKE_TREE = {"window": "Mail – Inbox", "app": "thunderbird", "window_size": [1200, 800], "screen_places": False,
+             "items": [{"role": "push button", "name": "Write", "box": [10, 40, 80, 30], "screen": None, "kind": "control"},
+                       {"role": "entry", "name": "Search", "box": [400, 40, 300, 30], "screen": None, "kind": "field"},
+                       {"role": "link", "name": "Inbox", "box": None, "screen": None, "kind": "control"}]}
+
+
+def test_screen_elements_lists_numbered_controls_with_their_places(monkeypatch):
+    monkeypatch.setattr(abilities, "atspi", lambda *a: json.loads(json.dumps(FAKE_TREE)) if a == ("elements",) else {})
+    out = abilities.t_screen_elements()
+    assert out.splitlines()[0] == "Window: Mail – Inbox (thunderbird)"
+    assert "1. push button “Write” at 50,55 in the window" in out
+    assert "2. entry “Search” at 550,55 in the window" in out
+    assert "3. link “Inbox” place unknown" in out
+
+
+def test_screen_places_are_used_when_the_desktop_gives_them(monkeypatch):
+    tree = json.loads(json.dumps(FAKE_TREE))
+    tree["items"][0]["screen"] = [110, 140, 80, 30]
+    monkeypatch.setattr(abilities, "atspi", lambda *a: tree)
+    assert "at 150,155 on the screen" in abilities.t_screen_elements()
+
+
+def test_an_empty_window_points_to_the_screenshot(monkeypatch):
+    monkeypatch.setattr(abilities, "atspi", lambda *a: {"window": "Game", "items": []})
+    assert abilities.t_screen_elements() == "Game has no readable controls. Try look_at_screen."
+
+
+def test_what_the_screen_shows_counts_as_outside_material_and_needs_the_hands():
+    from engine import host, tools
+    assert tools.READS_OUTSIDE["screen_elements"] == "a window on screen"
+    assert "screen_elements" in tools.HANDS_TOOLS and "screen_elements" in host.NOT_ON_WINDOWS
+
+
+def test_the_helper_reports_places_inside_the_window():
+    """Checked on the laptop (Wayland, GTK 4): SCREEN places are 0, 0 for every control, WINDOW places are right.
+    The helper keeps screen places only when they differ from one control to the next."""
+    text = (ROOT / "app" / "atspi_helper.py").read_text()
+    assert "Atspi.CoordType.WINDOW" in text and 'screen_places=real' in text
