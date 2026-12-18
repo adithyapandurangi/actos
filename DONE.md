@@ -1,5 +1,7 @@
 # DONE.md: what was done from TASKS.md
 
+All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.0) and pushed.
+
 Written by Claude Code while the owner was asleep (18 to 19 Dec 2026). Each task is one commit in the public
 repository; the commit body says why, which files, and the test counts.
 
@@ -34,3 +36,35 @@ the ask policy 28.
 - Clicking Send in a real mail app to see the new question.
 - A worker the owner approved at creation is already approved for its task, so its own sending steps don't ask
   again.
+
+## Versions 6.6 to 7.0 (tasks 5 and 6)
+
+| Step | What was done | Commit |
+|------|---------------|--------|
+| 5.1 (6.6) | Screenshots through Ubuntu's screenshot portal (gnome-screenshot gives an empty picture on Wayland, checked). Settings > Report: "Seeing the screen" and a Test button. | 581af9c |
+| 5.2 (6.7) | screen_elements: the window's controls, numbered, with places (inside the window; Wayland gives no screen places, checked). | 3b02c54 |
+| 5.3 (6.8) | click_element, type_into, scroll; the app's own click first, then the mouse, then a screenshot and the local vision brain. Never pays (also the old click tool now). | e8ced0b |
+| 5.4 (6.9) | do_on_screen: look, one step, look again, up to 20 steps; Stop ends it; local brain only. Dry run with the real brain: chose the right button in 9.6 s. | 11163da |
+| 5.5 | Tests with a fake screen, fake ydotool and fake vision are in tests/test_v66.py (36 tests). The real end-to-end check is yours (below). | |
+| 6 (7.0) | MCP client (servers in ~/.actos/mcp.json, Settings > Connections, all rules) and MCP server (`actos mcp`, 7 tools). Checked end to end with a real MCP client against the running ActOS. | 90354cc |
+
+Tests at 7.0: 984 in the source suite, all passed (980 passed and 4 skipped in the public copy).
+
+Also failed on the way and fixed: a Stop pressed while the brain was choosing a screen step still let that step run;
+it is now checked right before acting.
+
+## Please check in the morning (needs you)
+
+1. **Screenshots:** Settings > Report a problem > "Test seeing the screen". Ubuntu shows "Allow screenshots?": click
+   Allow. The line should then say "Works through Ubuntu's screenshot permission".
+2. **Microphone:** say one sentence; Settings > Voice & microphone shows the level and should say good. Hardware is
+   now Capture 60 %, boost 0.
+3. **Screen control end to end:** say "Okay Nova, open the text editor and write hello".
+4. **Claude Code with ActOS (optional):** `claude mcp add actos -- /usr/local/bin/actos mcp`.
+
+## Not done, and why
+
+- Gmail, Google Calendar and Slack through MCP: their official servers need an OAuth sign-in, which ActOS's MCP
+  client can't do yet. Reading Gmail and the calendar works as before.
+- At 02:24 the microphone was switched off while you slept, with no speech heard just before, so most likely the
+  button. 6.4 didn't log who did it; since 6.5 the report says.
