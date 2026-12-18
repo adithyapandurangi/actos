@@ -621,6 +621,96 @@ def t_type_into(text, field=""):
     return t_type_text(text)
 
 
+# ------------------------------------------------------------------ 6.9 (task 5.4): the loop
+SCREEN_STEPS = 20
+SCREEN_STEP_SCHEMA = {"type": "object", "properties": {
+    "action": {"type": "string", "enum": ["click", "type", "press", "scroll", "open_app", "done", "stuck"]},
+    "target": {"type": "string"}, "text": {"type": "string"}, "why": {"type": "string"}},
+    "required": ["action", "why"]}
+SCREEN_PROMPT = """You control the user's screen one step at a time to reach a goal.
+You see the window in front as a numbered list of its controls (or a description of a screenshot).
+Choose exactly ONE next step and reply with JSON only:
+- {"action": "click", "target": "<name or number from the list>", "why": "..."}
+- {"action": "type", "target": "<field name or number, empty for the focused field>", "text": "<what to type>", "why": "..."}
+- {"action": "press", "text": "<keys, like enter or ctrl+s>", "why": "..."}
+- {"action": "scroll", "target": "up" or "down", "why": "..."}
+- {"action": "open_app", "target": "<app name>", "why": "..."}
+- {"action": "done", "why": "<what was achieved, one short sentence>"} when the goal is reached
+- {"action": "stuck", "why": "<what is in the way>"} when you can't go on.
+Never pay, order, buy, check out or enter card or bank details: if the goal needs that, answer "stuck".
+Check what the last step changed before choosing the next one."""
+
+
+def _look():
+    """What is on the screen now, as text: the window's controls, or a description of a screenshot."""
+    try:
+        text = t_screen_elements()
+        if "has no readable controls" not in text:
+            return text
+    except RuntimeError as e:
+        text = f"(the window can't be read: {e})"
+    try:
+        return text + "\nScreenshot: " + t_look_at_screen("Describe the window in front: its title, buttons, fields "
+                                                         "and anything selected, briefly.")
+    except Exception as e:
+        return text + f"\n(no screenshot either: {e})"
+
+
+def _screen_brain():
+    """The local brain only (rule 5: a confidential window is never sent to a cloud brain; the loop never is)."""
+    return engine_brain.Ollama(CFG.get("large_model") or CFG["local_model"])
+
+
+def _stopped():
+    return CTX.stop is not None and CTX.stop.is_set()
+
+
+STEP_TOOLS = {"click": ("click_element", lambda s: {"name": s.get("target", "")}),
+              "type": ("type_into", lambda s: {"field": s.get("target", ""), "text": s.get("text", "")}),
+              "press": ("press_keys", lambda s: {"keys": s.get("text") or s.get("target", "")}),
+              "scroll": ("scroll", lambda s: {"direction": s.get("target") or s.get("text") or "down"}),
+              "open_app": ("open_app", lambda s: {"name": s.get("target", "")})}
+
+
+@tool("do_on_screen", "Do a job in the apps on the screen step by step, like a person with mouse and keyboard: "
+      "look, do one step, look again, up to 20 steps (for example 'open the text editor and write hello'). Uses "
+      "the local brain only.",
+      {"goal": S("what to achieve on the screen, in the user's words")}, ["goal"])
+def t_do_on_screen(goal):
+    from engine.tools import run_tool
+    brain, history, records = _screen_brain(), [], []
+    before = _look()
+    for n in range(1, SCREEN_STEPS + 1):
+        if _stopped():
+            return f"Stopped after {n - 1} step(s), as you asked."
+        user = (f"Goal: {goal}\n\nSteps so far:\n" + ("\n".join(history) or "(none)") +
+                f"\n\nThe screen now:\n{before[:6000]}")
+        try:
+            step = brain.json(SCREEN_PROMPT, user, SCREEN_STEP_SCHEMA, num_predict=300)
+        except Exception as e:
+            return f"I couldn't decide the next step on the screen ({e}). Done so far: {n - 1} step(s)."
+        if _stopped():   # Stop pressed while the brain was choosing: the step is not done
+            return f"Stopped after {n - 1} step(s), as you asked."
+        action, why = step.get("action", "stuck"), str(step.get("why", "")).strip()
+        log("SCREEN", f"Step {n}: {action} {step.get('target', '') or step.get('text', '')} ({why})")
+        if action == "done":
+            return why or f"Done in {n - 1} step(s)."
+        if action not in STEP_TOOLS:
+            return f"I stopped on the screen: {why or 'I could not go on'}."
+        name, make = STEP_TOOLS[action]
+        out, failed = run_tool(name, make(step), records)
+        if _stopped():
+            return f"Stopped after {n} step(s), as you asked."
+        after = _look()
+        changed = "the screen changed" if after != before else "nothing on the screen changed"
+        history.append(f"{n}. {action} {step.get('target', '')} {step.get('text', '')}".rstrip()
+                       + f" -> {'failed: ' if failed else ''}{str(out)[:160]}; {changed}")
+        if str(out).startswith("Not done: ActOS never pays"):
+            return str(out)
+        before = after
+    return f"I did {SCREEN_STEPS} steps and the goal isn't reached yet. Steps: " + "; ".join(h.split(' -> ')[0] for h in history[-5:])
+
+
 @tool("scroll", "Scroll the window under the mouse up or down.",
       {"direction": S("up or down"), "amount": I("how far, 1 to 20 steps, default 5")}, ["direction"])
 def t_scroll(direction, amount=5):

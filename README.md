@@ -341,6 +341,17 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.9: "do it on the screen"
+
+- **New ability "do on screen":** say what you want done in an app ("open the text editor and write hello").
+  ActOS looks at the window, does one step (click, type, press keys, scroll, open an app), looks again to check
+  what changed, and goes on, up to 20 steps. Every step shows in the activity list.
+- The Stop button or the wake phrase ends it at once, also between choosing a step and doing it.
+- It uses the local brain only, so a confidential window never goes to a cloud brain. It never pays or orders: a
+  "Place order" or "Pay now" button ends the job.
+- Tried on this laptop with the local brain: for "open a new terminal tab" it chose the New Terminal button in
+  9.6 seconds.
+
 ## Version 6.8: acting on the screen
 
 - **click_element:** clicks a button, link, tab or field by its name or by its number from "screen elements". It uses
