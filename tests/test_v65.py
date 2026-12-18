@@ -91,3 +91,180 @@ def test_the_report_lists_who_switched_listening(app):
     from actos import settings
     import inspect
     assert "Listening switched on or off (last 5)" in inspect.getsource(settings)
+
+
+# ---------------------------------------------------------------- 1B: microphone levels
+import subprocess
+import time
+from pathlib import Path
+
+import numpy as np
+
+from engine import audio, miclevels
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class FakeAmixer:
+    """amixer and arecord for a Realtek laptop chip on card 1."""
+
+    def __init__(self, capture=63, boost=1):
+        self.capture, self.boost, self.calls = capture, boost, []
+
+    def __call__(self, cmd, **k):
+        self.calls.append(cmd)
+        out = ""
+        if cmd[0] == "arecord":
+            out = "**** List of CAPTURE Hardware Devices ****\ncard 1: PCH [HDA Intel PCH], device 0: ALC269VC Analog\n"
+        elif cmd[:4] == ["amixer", "-c", "1", "scontrols"]:
+            out = "Simple mixer control 'Master',0\nSimple mixer control 'Capture',0\nSimple mixer control 'Internal Mic Boost',0\n"
+        elif cmd[:4] == ["amixer", "-c", "1", "sget"]:
+            if cmd[4] == "Capture":
+                out = f"  Limits: Capture 0 - 63\n  Front Left: Capture {self.capture} [x%] [on]\n"
+            else:
+                out = f"  Limits: 0 - 3\n  Front Left: {self.boost} [x%] [10.00dB]\n"
+        elif cmd[:5] == ["amixer", "-q", "-c", "1", "sset"]:
+            if cmd[5] == "Capture":
+                self.capture = int(cmd[6])
+            else:
+                self.boost = int(cmd[6])
+        elif cmd[:3] == ["amixer", "-c", "0"]:
+            raise AssertionError("card 0 used, but arecord lists card 1")
+        return subprocess.CompletedProcess(cmd, 0, out, "")
+
+
+@pytest.fixture
+def amixer(tmp_path, monkeypatch):
+    fake = FakeAmixer()
+    monkeypatch.setattr(miclevels.subprocess, "run", fake)
+    monkeypatch.setattr(miclevels.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(miclevels, "STATE", tmp_path / "mic-levels.json")
+    monkeypatch.delenv("ACT_MIC_LEVELS", raising=False)
+    monkeypatch.delenv("ACT_MIC_CAPTURE", raising=False)
+    return fake
+
+
+def test_levels_are_set_once_on_the_card_that_records(amixer):
+    assert miclevels.apply_at_start() == "set"
+    assert (amixer.capture, amixer.boost) == (38, 0)               # 60 % of 63, boost off
+    assert miclevels.apply_at_start() == "kept"
+    assert miclevels.read()["percent"] == 60
+
+
+def test_levels_you_change_yourself_are_kept(amixer):
+    miclevels.apply_at_start()
+    amixer.capture, amixer.boost = 50, 2                            # changed in alsamixer
+    assert miclevels.apply_at_start() == "yours"
+    assert (amixer.capture, amixer.boost) == (50, 2)
+    assert miclevels.apply_at_start() == "kept"
+
+
+def test_louder_and_quieter_move_in_10_percent_steps(amixer):
+    miclevels.apply_at_start()
+    assert miclevels.step(+1) == (True, "Microphone level 70 %.")
+    assert miclevels.step(-1) == (True, "Microphone level 60 %.")
+    assert miclevels.step(-1) == (True, "Microphone level 51 %.")
+    amixer.capture = 63
+    assert miclevels.step(+1)[0] is False
+    assert miclevels.apply_at_start() == "yours"                    # louder at the top is a change of yours too
+
+
+def test_levels_are_left_alone_when_switched_off_or_on_windows(amixer, monkeypatch):
+    monkeypatch.setenv("ACT_MIC_LEVELS", "off")
+    assert miclevels.apply_at_start() == "skipped" and amixer.capture == 63
+    monkeypatch.delenv("ACT_MIC_LEVELS")
+    monkeypatch.setattr(miclevels.os, "name", "nt")
+    assert miclevels.apply_at_start() == "skipped" and amixer.calls == []
+
+
+def test_the_microphone_start_uses_the_hardware_levels_not_the_pipewire_volume(amixer, monkeypatch):
+    monkeypatch.setattr(audio.subprocess, "run", amixer)
+    monkeypatch.setattr(audio.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(audio, "_hardware_mic_level", lambda: pytest.fail("the 5.6 way must not run as well"))
+    audio._unmute_default_input()
+    assert (amixer.capture, amixer.boost) == (38, 0)
+    assert not any(c[:2] == ["wpctl", "set-volume"] for c in amixer.calls)
+
+
+def test_the_installer_sets_the_levels_too():
+    text = (ROOT / "install.sh").read_text()
+    assert "miclevels.apply_at_start" in text and "command -v amixer" in text
+
+
+class Feed:
+    """Runs frames through Mic's feed without a real microphone."""
+
+    def __init__(self, monkeypatch):
+        m = audio.Mic.__new__(audio.Mic)
+        m._lock, m._gen, m.q, m.recent = threading.Lock(), 0, audio.queue.Queue(), audio.collections.deque(maxlen=64)
+        m.muted = threading.Event()
+        self.mic, self.feed = m, m._feeder()
+
+    def push(self, frame, n=1):
+        for _ in range(n):
+            self.feed(frame.astype(np.int16))
+
+
+def tone(amplitude, n=audio.FRAME):
+    return np.sin(np.arange(n) / 3) * amplitude
+
+
+def test_the_meter_says_too_loud_when_speech_hits_full_scale(monkeypatch):
+    f = Feed(monkeypatch)
+    f.push(tone(200), 10)
+    f.push(np.clip(tone(60000), -32768, 32767), 10)
+    assert f.mic.loudness()["advice"] == "too_loud" and f.mic.loudness()["clip"] > 1
+
+
+def test_the_meter_says_too_quiet_and_good(monkeypatch):
+    f = Feed(monkeypatch)
+    f.push(tone(40), 120)                                        # the room: the noise floor settles
+    f.push(tone(700), 10)                                        # about -36 dBFS
+    assert f.mic.loudness()["advice"] == "too_quiet"
+    f.push(tone(6000), 10)                                       # about -18 dBFS
+    assert f.mic.loudness()["advice"] == "ok"
+    f.mic._speech_at = time.time() - 5                           # nobody speaking: no advice
+    assert f.mic.loudness()["advice"] == ""
+
+
+def test_the_room_check_at_start_measures_noise_peak_and_clipping(monkeypatch):
+    class Mic:
+        recent = audio.collections.deque()
+    mic = Mic()
+    monkeypatch.setattr(audio.time, "sleep", lambda s: [mic.recent.append((time.time() + 1, tone(300).astype(np.int16)))
+                                                         for _ in range(30)])
+    r = audio.room_check(mic)
+    assert r["auto"] and r["clipped_percent"] == 0 and -45 < r["noise_dbfs"] < -38 and "Looks fine" in r["summary"]
+    mic.recent.clear()
+    monkeypatch.setattr(audio.time, "sleep", lambda s: None)
+    assert "no sound" in audio.room_check(mic)["summary"]
+
+
+def test_the_wake_listener_keeps_its_near_misses_for_the_report():
+    import inspect
+    src = inspect.getsource(audio.WakePhrase.wait)
+    assert 'keep_recording(self.last_audio, joined, "wake phrase not matched", where="wake")' in src
+    from actos import settings
+    assert "Missed speech (last 20, newest last)" in inspect.getsource(settings)
+
+
+def test_only_my_voice_can_be_switched_off_and_pauses_itself(app):
+    from actos import settings
+    from engine.config import CFG
+    assert settings.voice_check_on(app) is True
+    settings.set_voice(app, only_my_voice=False)
+    assert CFG["only_my_voice"] is False and settings.voice_check_on(app) is False
+    settings.set_voice(app, only_my_voice=True)
+    assert settings.voice_check_on(app) is True
+    from datetime import datetime, timedelta
+    app.store.set_state("only_my_voice_off_until", (datetime.now() + timedelta(hours=5)).isoformat())
+    assert settings.voice_check_on(app) is False and settings.only_my_voice_paused(app)
+    app.store.set_state("only_my_voice_off_until", (datetime.now() - timedelta(hours=1)).isoformat())
+    assert settings.voice_check_on(app) is True
+
+
+def test_the_voice_check_logs_scores_and_pauses_after_four_turned_away_answers():
+    import inspect
+    src = inspect.getsource(actos_main.voice_mode)
+    assert 'log("IGNORED", f"Not your voice (match {score:.2f}, needed {voiceid.threshold:.2f}): {where}")' in src
+    assert "if n > 3:" in src and "only_my_voice_off_until" in src

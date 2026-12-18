@@ -334,6 +334,11 @@ cp "$SRC/config/desktop/ai.actos.assistant.desktop" "$HOME/.config/autostart/ai.
 sudo install -m 644 "$SRC/config/desktop/ai.actos.assistant.desktop" /usr/share/applications/ai.actos.assistant.desktop
 sudo update-desktop-database -q /usr/share/applications 2>/dev/null || true
 sudo install -m 644 "$SRC/config/desktop/actos-update.desktop" /usr/share/applications/actos-update.desktop
+# 6.5: the microphone's hardware levels: Capture 60 %, no boost (at +40 dB loud speech clipped). Once, and never
+# over levels you set yourself (app/engine/miclevels.py). Skipped where amixer is missing.
+if command -v amixer >/dev/null 2>&1; then
+  (cd "$APP" && "$VPY" -c "from engine import miclevels; miclevels.apply_at_start(lambda k, t: print(t))") 2>/dev/null || true
+fi
 # Keep the microphone awake between sentences (WirePlumber 0.5+); harmless on older versions
 mkdir -p "$HOME/.config/wireplumber/wireplumber.conf.d"
 # 4.9: the sound system is restarted only when this file changed, and then as a whole. Restarting WirePlumber

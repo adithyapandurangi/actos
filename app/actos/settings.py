@@ -139,6 +139,7 @@ def apply(app):
         CFG["talk"] = s["talk"]
     if s.get("listen_mode") in LISTEN_MODES:
         CFG["listen_mode"] = s["listen_mode"]
+    CFG["only_my_voice"] = s.get("only_my_voice", True) is not False
     if isinstance(s.get("wake_phrase"), str) and len(s["wake_phrase"].split()) >= 2:
         CFG["wake_phrase"] = s["wake_phrase"].lower().strip()
     if s.get("speech_language") in SPEECH_LANGUAGES:
@@ -206,7 +207,8 @@ def public(app):
             "wake_phrase": CFG["wake_phrase"], "mail_sort_cloud": bool(s.get("mail_sort_cloud")), "cloud_ready": _cloud_ready(),
             "mail_accounts": accounts_view(app), "ms_app_id_saved": bool(s.get("ms_client_id") or env("MS_CLIENT_ID", "")),
             "speech_language": CFG.get("speech_language") or CFG["language"], "speech_languages": SPEECH_LANGUAGES,
-            "mic_test": getattr(app, "mic_test", None),
+            "mic_test": getattr(app, "mic_test", None), "mic_level": _mic_level(),
+            "only_my_voice": CFG.get("only_my_voice", True), "only_my_voice_paused": only_my_voice_paused(app),
             "microphone": (app.mic.get("source").device_name if app.mic.get("source") else "") or "none found"}
 
 
@@ -407,8 +409,47 @@ def voiceprint_saved():
     return (DATA / "voiceprint.json").exists()
 
 
-def set_voice(app, wake_threshold=None, voice=None, talk=None, speech_language=None, listen_mode=None, wake_phrase=None):
+def _mic_level():
+    try:
+        from engine import miclevels
+        return miclevels.read()
+    except Exception:
+        return None
+
+
+def _missed_speech():
+    """6.5: why speech was missed: the wake phrase not matched, another voice, nothing understood, too quiet."""
+    try:
+        from engine.audio import HEARD_DIR
+        rows = [json.loads(l) for l in (HEARD_DIR / "heard.jsonl").read_text().splitlines()[-400:] if l.strip()]
+    except (OSError, ValueError):
+        return "nothing kept"
+    missed = [r for r in rows if r.get("verdict") not in ("request", "answer")][-20:]
+    return "\n".join(f"{r.get('file', '')[:15]} {r.get('verdict')}: “{(r.get('text') or '')[:60]}” ({r.get('seconds')} s, "
+                     f"level {r.get('level')}, match {r.get('match')})" for r in missed) or "none"
+
+
+def only_my_voice_paused(app):
+    """6.5: "Only my voice" switches itself off for a day when it turned your own answers away 4 times in a row.
+    Returns the time it comes back ("" when it isn't paused)."""
+    until = app.store.get_state("only_my_voice_off_until", "") if getattr(app, "store", None) else ""
+    try:
+        return until if until and datetime.fromisoformat(until) > datetime.now() else ""
+    except ValueError:
+        return ""
+
+
+def voice_check_on(app):
+    return CFG.get("only_my_voice", True) and not only_my_voice_paused(app)
+
+
+def set_voice(app, wake_threshold=None, voice=None, talk=None, speech_language=None, listen_mode=None, wake_phrase=None,
+              only_my_voice=None):
     changes = {}
+    if isinstance(only_my_voice, bool):   # 6.5: switch the voice check off (on by default)
+        changes["only_my_voice"] = only_my_voice
+        if only_my_voice:
+            app.store.set_state("only_my_voice_off_until", "")
     if isinstance(wake_phrase, str) and wake_phrase.strip():
         words = re.sub(r"[^a-zA-Z ]", " ", wake_phrase).lower().split()
         if len(words) < 2 or len(words) > 3:
@@ -900,6 +941,8 @@ def create_report(app):
             f"searchable memory: {CTX.rag.count() if CTX.rag else 0} pieces ({CTX.rag.kind if CTX.rag else 'off'})")
     section("Usage (last 14 days)", json.dumps(app.usage()))
     section("Microphone test", json.dumps(getattr(app, "mic_test", None) or "not run yet (Settings > Voice > Test the microphone)"))
+    section("Missed speech (last 20, newest last)", _missed_speech())
+    section("Microphone levels set by ActOS", json.dumps(_mic_level()))
     section("Microphone settings", _run(["wpctl", "get-volume", "@DEFAULT_AUDIO_SOURCE@"]) + "\n" +
             _run(["sh", "-c", "amixer -c 0 sget 'Internal Mic Boost' 2>/dev/null; amixer -c 0 sget Capture 2>/dev/null | tail -2"]))
     try:
