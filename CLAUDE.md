@@ -66,6 +66,8 @@ Installed copy: `/opt/actos`. User data: `~/.actos` (database, memory, logs, led
    never go to a cloud brain or a cloud agent. Never hard-code project names in the source.
 6. Never print or log passwords, API keys, tokens or private calendar links.
 7. Downloads never overwrite an existing file; archives are unpacked safely (no paths outside the target).
+8. Never remove or change a working feature unless the owner asks for it. Before a change, read
+   tests/test_features.py. After a change, the whole suite must pass.
 
 ## Working on the code
 
