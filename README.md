@@ -341,6 +341,17 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 7.1: "Okay Nova" heard on a real voice, microphone at 80 %
+
+- **The wake phrase is heard more reliably.** The small recognizer that listens for the wake phrase is now primed
+  with the phrase itself ("Okay Nova.") instead of "The assistant is called Nova." On the owner's voice the old way
+  turned "Okay Nova" into "Open over" and "Okay, no word", and the log filled with "The assistant is called Nova"
+  lines that nobody said. Checked on 40 kept recordings and 45 clips of room noise: both real wake phrases woke
+  ActOS, nothing else did.
+- **Microphone level on this laptop: Capture 80 %, no boost.** At 60 % a normal sentence peaked at -36 dBFS (too
+  quiet); at 80 % it peaks near -9 dBFS with no clipping. Your own level is kept; change it with Louder/Quieter in
+  Settings > Voice.
+
 ## Version 7.0: MCP, more tools from other programs, and ActOS for Claude
 
 - **ActOS uses MCP servers.** An MCP server gives ActOS more tools. Add one in Settings > Connections (a name and the
