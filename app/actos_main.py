@@ -75,6 +75,56 @@ def is_yes(text):
     return words[0] in YES_START or any(whole.startswith(p) or rest.startswith(p) for p in YES_PHRASES)
 
 
+ANSWER_WAIT = 120   # 6.5: seconds a question stays on the screen after two spoken tries, before it becomes a task
+
+
+def answer_kind(text):
+    """6.5: "yes", "no" (a no word was said or typed) or "unclear" (nothing heard, or neither). Only a real "no"
+    is a no: a missed or misheard answer is never taken as one."""
+    if is_yes(text):
+        return "yes"
+    words = set(re.findall(r"[\w\u0900-\u097F']+", WAKE_LEAD.sub("", (text or "").lower().replace("\u2019", "'"), count=1)))
+    return "no" if words & NEGATIVE else "unclear"
+
+
+def settle(app, text, by):
+    """Notes the answer for the ledger (with the words heard) and returns True only for a yes."""
+    kind = answer_kind(text)
+    app.last_answer = {"answer": kind, "heard": (text or "")[:200], "by": by}
+    return kind == "yes"
+
+
+def wait_on_screen(app, seconds):
+    """The question stays on the screen with its Yes and No buttons: a tap or typed answer, or None."""
+    end = time.time() + seconds
+    while time.time() < end:
+        kind, value = take_input(app)
+        if kind == "text" and value:
+            return value
+        if kind == "eof":
+            return None
+        app.wakeup.wait(0.5)
+        app.wakeup.clear()
+    return None
+
+
+def unanswered(app, question, heard=""):
+    """6.5: no clear yes or no: the step isn't done now, and the question waits on your list instead of being
+    answered "no". Saying yes to that task later runs the request again, and asks again."""
+    app.last_answer = {"answer": "no answer", "heard": (heard or "")[:200], "by": "none"}
+    title = f"Waiting for your answer: {question}"[:160]
+    try:
+        app.store.add_task(title, source="question", who="actos", action=CTX.request_text or question,
+                           context=f"ActOS asked: {question}\nHeard: {heard or '(nothing)'}", importance=3)
+    except Exception as e:
+        log("ERROR", f"waiting question: {e}")
+    log("ASK", f"No clear answer: the question waits on your list: {question[:100]}")
+    if hasattr(app, "add_message"):
+        app.add_message("actos", t("I didn't get a clear yes or no, so I haven't done it. The question is on your list.",
+                                   "Keine klare Antwort: die Frage steht auf deiner Liste."))
+    return False
+
+
 NEXT = re.compile(r"(what('?s| is| should i do)( my)? next|what now|what should i (do|work on)|"
                   r"was (soll|mache|steht) ich (als nächstes|jetzt)|was ist als nächstes|was steht an)", re.I)
 EXIT = {"exit", "quit"}
@@ -89,9 +139,14 @@ def recorded(ask):
     def confirm(question):
         if CTX.helper:
             question = f"Helper “{CTX.helper}”: {question}"
+        app = actos_tools.APP
+        if app is not None:
+            app.last_answer = None
         with ASK_LOCK:
             ok = bool(ask(question))
-        ledger.LEDGER.write("asked", question=question, approved=ok)
+        said = getattr(app, "last_answer", None) or {}
+        ledger.LEDGER.write("asked", question=question, approved=ok, answer=said.get("answer", "yes" if ok else "no"),
+                            heard=said.get("heard", ""), by=said.get("by", ""))   # 6.5: what was heard, next to the answer
         return ok
     return confirm
 
@@ -271,18 +326,12 @@ def wait_for_typed_answer(app, question, timeout=120):
     app.add_message("actos", question)
     log("ASK", question)
     try:
-        end = time.time() + timeout
-        while time.time() < end:
-            kind, value = take_input(app)
-            if kind == "text":
-                app.add_message("you", value)
-                log("HEARD", value)
-                return is_yes(value)
-            if kind == "eof":
-                return False
-            app.wakeup.wait(0.5)
-            app.wakeup.clear()
-        return False
+        value = wait_on_screen(app, timeout)
+        if value is None:
+            return unanswered(app, question)
+        app.add_message("you", value)
+        log("HEARD", value)
+        return settle(app, value, "screen")
     finally:
         app.confirm_text = None
 
@@ -468,26 +517,37 @@ def voice_mode():
         app.confirm_text = question
         app.add_message("actos", question)
         try:
-            voice.say(question)
-            audio = record_utterance(mic, wait_for_speech=10, cancel=app.wakeup)
-            if audio is None and not app.wakeup.is_set():
-                # 3.9: silence is not a "no": ask once more before giving up (voice confirmations were missed)
-                voice.say(t("Yes or no?", "Ja oder nein?"))
-                audio = record_utterance(mic, wait_for_speech=8, cancel=app.wakeup)
-            if audio is None and app.wakeup.is_set():
-                kind, value = take_input(app)
-                app.wakeup.clear()
-                app.add_message("you", value or "")
-                log("HEARD", value or "(no answer)")
-                return kind == "text" and is_yes(value)
-            if audio is not None and not voice_matches(audio, short_ok=True, where="answer"):
-                audio = None
-            answer = ears.transcribe(audio, strict=False) if audio is not None else ""   # 3.9: never filter an answer
-            if audio is not None:
-                keep_recording(audio, answer, "answer", where="answer", **getattr(ears, "last_info", {}))
-            app.add_message("you", answer)
-            log("HEARD", answer or "(no answer)")
-            return is_yes(answer)
+            # 6.5: the Yes and No buttons are on the screen while the question is spoken (confirm_text). Two spoken
+            # tries; then the question stays on the screen; then it waits on your list. Never a "no" by silence.
+            heard = ""
+            for attempt, prompt in enumerate((question, t("Yes or no?", "Ja oder nein?"))):
+                voice.say(prompt)
+                audio = record_utterance(mic, wait_for_speech=10 if attempt == 0 else 8, cancel=app.wakeup)
+                if app.wakeup.is_set():
+                    kind, value = take_input(app)
+                    app.wakeup.clear()
+                    if kind == "text" and value:
+                        app.add_message("you", value)
+                        log("HEARD", value)
+                        return settle(app, value, "screen")
+                if audio is not None and not voice_matches(audio, short_ok=True, where="answer"):
+                    audio = None
+                answer = ears.transcribe(audio, strict=False) if audio is not None else ""   # 3.9: never filter an answer
+                if audio is not None:
+                    keep_recording(audio, answer, "answer", where="answer", **getattr(ears, "last_info", {}))
+                log("HEARD", answer or "(no answer)")
+                if answer:
+                    app.add_message("you", answer)
+                    heard = answer
+                if answer_kind(answer) != "unclear":
+                    return settle(app, answer, "voice")
+            log("ASK", "No clear yes or no yet: the question stays on the screen")
+            value = wait_on_screen(app, ANSWER_WAIT)
+            if value:
+                app.add_message("you", value)
+                log("HEARD", value)
+                return settle(app, value, "screen")
+            return unanswered(app, question, heard)
         finally:
             app.confirm_text = None
             pause_watch.clear()

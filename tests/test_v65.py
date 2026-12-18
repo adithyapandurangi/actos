@@ -268,3 +268,42 @@ def test_the_voice_check_logs_scores_and_pauses_after_four_turned_away_answers()
     src = inspect.getsource(actos_main.voice_mode)
     assert 'log("IGNORED", f"Not your voice (match {score:.2f}, needed {voiceid.threshold:.2f}): {where}")' in src
     assert "if n > 3:" in src and "only_my_voice_off_until" in src
+
+
+# ---------------------------------------------------------------- 1C: yes and no
+@pytest.mark.parametrize("text,kind", [("yes", "yes"), ("Okay Nova, go ahead", "yes"), ("haan", "yes"), ("no", "no"),
+                                       ("no, don't", "no"), ("nahi", "no"), ("", "unclear"), ("the weather in Madrid", "unclear"),
+                                       ("hmm", "unclear")])
+def test_only_a_real_no_is_a_no(text, kind):
+    assert actos_main.answer_kind(text) == kind
+
+
+def test_a_question_without_an_answer_waits_on_the_list_instead_of_being_no(app):
+    CTX.request_text = "install the studio"
+    assert actos_main.wait_for_typed_answer(app, "Install Falcon Studio?", timeout=0.3) is False
+    waiting = [t for t in app.store.all_open() if t["title"].startswith("Waiting for your answer:")]
+    assert len(waiting) == 1 and waiting[0]["title"] == "Waiting for your answer: Install Falcon Studio?"
+    assert waiting[0]["action"] == "install the studio" and waiting[0]["who"] == "actos"
+    assert app.last_answer["answer"] == "no answer"
+    assert any("haven't done it" in m["text"] for m in app.conversation)
+
+
+def test_a_tap_answers_and_the_ledger_keeps_the_words_heard(app, tmp_path, monkeypatch):
+    from engine import ledger
+    monkeypatch.setattr(ledger, "LEDGER", ledger.Ledger(tmp_path / "ledger.jsonl"))
+    asked = actos_main.recorded(lambda q: actos_main.wait_for_typed_answer(app, q, timeout=2))
+    app.inputs.put(("text", "yes please"))
+    assert asked("Delete 3 old files?") is True
+    app.inputs.put(("text", "no"))
+    assert asked("Delete 3 old files?") is False
+    rows = [r for r in ledger.LEDGER.tail(10, kinds={"asked"})]
+    assert [(r["answer"], r["heard"], r["by"]) for r in rows[-2:]] == [("yes", "yes please", "screen"), ("no", "no", "screen")]
+    assert app.store.all_open() == []                    # a real no doesn't put a question on the list
+
+
+def test_the_voice_question_tries_twice_then_waits_on_the_screen():
+    import inspect
+    src = inspect.getsource(actos_main.voice_mode)
+    assert 'for attempt, prompt in enumerate((question, t("Yes or no?", "Ja oder nein?"))):' in src
+    assert "value = wait_on_screen(app, ANSWER_WAIT)" in src and "return unanswered(app, question, heard)" in src
+    assert src.index("app.confirm_text = question") < src.index("voice.say(prompt)")   # the buttons show while it speaks

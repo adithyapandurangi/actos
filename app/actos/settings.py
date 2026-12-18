@@ -971,7 +971,8 @@ def create_report(app):
     steps = LEDGER.tail(60, kinds={"tool", "refused", "asked", "check"})
     section("Last steps (from the permanent record)", "\n".join(
         f"{r['time']} {r['kind']} {r.get('tool') or r.get('title') or r.get('question', '')}"
-        f"{'' if r.get('ok', r.get('approved', True)) else ' -> NOT OK: ' + str(r.get('error') or r.get('detail') or r.get('reason') or 'no')}"
+        f"{'' if r.get('ok', r.get('approved', True)) else ' -> NOT OK: ' + str(r.get('error') or r.get('detail') or r.get('reason') or r.get('answer') or 'no')}"
+        f"{' (heard: ' + repr(r['heard'][:60]) + ')' if r.get('kind') == 'asked' and r.get('heard') else ''}"
         for r in steps))
     from engine.ui import redact
     text = redact(SECRET.sub(lambda m: m.group(1) + ": [hidden]", "\n".join(lines)))
