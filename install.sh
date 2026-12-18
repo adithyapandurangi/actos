@@ -232,6 +232,7 @@ sudo install -m 755 "$SRC/tools/wifi-fix.sh" "$APP/wifi-fix.sh"   # sudo bash /o
 sudo install -m 755 "$SRC/app/actos-listen" "$APP/actos-listen"
 sudo install -m 644 "$SRC/app/no-remote-audio.sh" "$APP/no-remote-audio.sh"   # 4.9
 sudo install -m 755 "$SRC/actos-update" /usr/local/bin/actos-update
+sudo install -m 755 "$SRC/actos-cli" /usr/local/bin/actos   # 7.0: "actos mcp" (ActOS as an MCP server)
 sudo install -m 644 "$SRC/config/release-pubkey" "$APP/release-pubkey"   # 4.2: updates must be signed with this key
 sudo chmod +x "$APP/run.sh"
 sudo chown -R "$USER_NAME":"$USER_NAME" "$APP"
@@ -253,6 +254,8 @@ PLAYWRIGHT_BROWSERS_PATH="$APP/browsers" "$VPY" -m playwright install --with-dep
 uv pip install --python "$VPY" sherpa-onnx || echo "  (Voice recognition part couldn't be installed now; every voice counts as before.)"
 # openWakeWord without the tflite dependency (we use its ONNX models)
 uv pip install --python "$VPY" --no-deps openwakeword
+# 7.0: MCP (Model Context Protocol), the official SDK: more tools from MCP servers, and ActOS as one
+uv pip install --python "$VPY" "mcp>=2.3,<3" || echo "  (The MCP part couldn't be installed now; ActOS works without it and retries on the next install.)"
 
 say "Downloading voice and wake word models"
 "$VPY" -c "import openwakeword.utils as u; u.download_models()"

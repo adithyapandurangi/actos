@@ -341,6 +341,40 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 7.0: MCP, more tools from other programs, and ActOS for Claude
+
+- **ActOS uses MCP servers.** An MCP server gives ActOS more tools. Add one in Settings > Connections (a name and the
+  command that starts it, or the address of a remote server), or in `~/.actos/mcp.json` in the same format as the
+  Claude desktop app. No server is on at first. A server that fails is tried again every 5 minutes and never holds
+  up the start.
+- **The same rules as ActOS's own tools:** a tool about paying is never offered; a tool that sends, posts or deletes
+  asks first; what a server answers counts as outside material; while a request holds confidential material, only
+  servers marked "runs on this computer" are used; tokens in a server's settings are never written to the log.
+- **ActOS as an MCP server** for Claude Code and the Claude desktop app: `claude mcp add actos -- /usr/local/bin/actos mcp`.
+  It offers list_tasks, add_task, complete_task, whats_next, say, look_at_screen and run_actos_request. ActOS must
+  be running. A request through MCP counts as outside material, so ActOS asks before running commands or sending
+  anything, and it never pays. Every call is in the ledger as coming from MCP.
+- Uses the official MCP Python SDK (version 2.3); the update installs it.
+
+### Adding MCP servers
+
+Servers that run on this computer work now. Example for `~/.actos/mcp.json` (the reference file server from
+github.com/modelcontextprotocol/servers, needs Node.js):
+
+```json
+{"mcpServers": {"files": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "~/Documents"],
+                          "local": true}}}
+```
+
+Gmail, Google Calendar and Slack (checked 18 Dec 2026):
+
+- **Google** runs official MCP servers for Gmail (`https://gmailmcp.googleapis.com/mcp/v1`) and Calendar
+  (`https://calendarmcp.googleapis.com/mcp/v1`). **Slack** runs one at `https://mcp.slack.com/mcp`.
+- All three need an OAuth sign-in (a Google Cloud OAuth client, or a registered Slack app). **ActOS's MCP client
+  can't sign in to remote servers yet,** so these don't work from ActOS today. Until then ActOS keeps reading Gmail
+  and the calendar the way it does now (IMAP and the calendar link).
+- The old Slack server in Anthropic's reference collection is archived (May 2025); don't use it.
+
 ## Version 6.9: "do it on the screen"
 
 - **New ability "do on screen":** say what you want done in an app ("open the text editor and write hello").

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# 7.0: the "actos" command.
+#   actos mcp     ActOS as an MCP server over stdio, for Claude Code and the Claude desktop app:
+#                 claude mcp add actos -- /usr/local/bin/actos mcp
+# Calls go to the running ActOS (it must be running), which carries them out with all its rules.
+set -e
+APP=/opt/actos
+case "${1:-}" in
+  mcp)
+    set -a; [ -f /etc/actos/actos.env ] && . /etc/actos/actos.env; set +a
+    cd "$APP"
+    exec "$APP/venv/bin/python" -c 'import sys; sys.path.insert(0, "/opt/actos"); from actos.mcp_server import main; main()'
+    ;;
+  *)
+    echo "Usage: actos mcp    (ActOS as an MCP server for Claude Code and the Claude desktop app)"
+    exit 1
+    ;;
+esac

@@ -1419,7 +1419,8 @@ def guard(name, args):
     # 6.1: steered steps that could carry your data out or overwrite a file (a command, a coding agent, a web
     # address with words in it, writing outside ActOS's folders) are always asked; the rest only when they
     # delete, pay or go to an unsafe site
-    steerable = network or name in ("run_command", "delegate_coding_agent", "write_file", "append_file", "move_file")
+    steerable = network or name in ("run_command", "delegate_coding_agent", "write_file", "append_file", "move_file") \
+        or name.startswith("mcp_")   # 7.0: an MCP tool talks to another program or site: always asked when steered
     if not steerable and not needs_asking(name, question):
         return None
     ask = (CTX.ask_always if steerable else None) or CTX.ask_user or CTX.confirm

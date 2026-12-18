@@ -20,7 +20,7 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 TOKEN_FILE = DATA / "panel.token"
 # 4.2: what only the desktop (this laptop, with the secret) may do; a paired phone gets everything else
 DESKTOP_ONLY = ("/cloud", "/settings", "/update", "/approvals", "/report", "/workers/action", "/restart",
-                "/voice", "/open_url", "/mictest", "/mic/", "/screen/", "/brain", "/memory", "/phone", "/ghphone")
+                "/voice", "/open_url", "/mictest", "/mic/", "/screen/", "/mcp", "/brain", "/memory", "/phone", "/ghphone")
 
 
 def token():
@@ -173,6 +173,9 @@ def start(app=None):
                 return self._send({"items": app.mail_checked()})
             if self.path == "/settings":
                 return self._send(settings.public(app))
+            if self.path == "/mcp":   # 7.0: Settings > Connections
+                from actos import mcp_client
+                return self._send({"servers": mcp_client.servers(), "library": mcp_client.available()})
             if self.path == "/approvals":
                 return self._send({"trusted": app.trusted_actions()})
             if self.path == "/brain":
@@ -379,6 +382,22 @@ def start(app=None):
             if self.path == "/mic/level":   # 6.5: Louder / Quieter in Settings > Voice
                 from engine import miclevels
                 ok, msg = miclevels.step(1 if (body.get("step") or 0) > 0 else -1)
+                return self._send({"ok": ok, "message": msg})
+            if self.path.startswith("/mcp/"):   # 7.0: MCP servers (Settings > Connections) and ActOS's own MCP server
+                from actos import mcp_client, mcp_server
+                if self.path == "/mcp/call":
+                    ok, msg = mcp_server.handle_call(app, str(body.get("tool", "")), body.get("args") or {})
+                    return self._send({"ok": ok, "message": msg})
+                name = str(body.get("name", ""))[:60]
+                if self.path == "/mcp/add":
+                    ok, msg = mcp_client.add(name, str(body.get("command", ""))[:1000], str(body.get("url", ""))[:500],
+                                             bool(body.get("local")))
+                elif self.path == "/mcp/switch":
+                    ok, msg = mcp_client.switch(name, bool(body.get("on")))
+                elif self.path == "/mcp/remove":
+                    ok, msg = mcp_client.remove(name)
+                else:
+                    return self._send({"error": "not found"}, 404)
                 return self._send({"ok": ok, "message": msg})
             if self.path == "/screen/test":   # 6.6: Settings > Report: can ActOS see the screen?
                 from actos import abilities

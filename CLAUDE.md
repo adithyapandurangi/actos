@@ -19,7 +19,7 @@ are optional), and controls the computer: apps, files, commands, the browser, em
 ## Code map
 
 ```
-VERSION                 build number (69 = version 6.9)
+VERSION                 build number (70 = version 7.0)
 install.sh              installer and updater (apt packages, venv, services, brains); install.ps1 = Windows draft
 actos-update            update command used by the app's Update button (refuses unsigned zips)
 tools/make-public.py    builds this public copy and its scan report
@@ -37,6 +37,7 @@ app/actos/helpers.py    helper agents working at the same time (own task each, m
 app/actos/abilities.py  computer control tools: apps, keyboard (ydotool), screen, files, system, browser
 app/actos/software.py   download_file (resumes) and install_software (deb, AppImage, snap, flatpak, archives)
 app/actos/delegate.py   hands big jobs to Claude Code (claude -p) or Antigravity (agy -p)
+app/actos/mcp_client.py 7.0: MCP servers from ~/.actos/mcp.json as tools (rules 1, 2, 3, 5, 6) ; mcp_server.py = `actos mcp` (actos-cli)
 app/actos/mail.py       mailboxes (IMAP, Gmail tabs, Outlook through microsoft.py) ; sources.py = tasks from mail
 app/actos/ghphone.py    tasks on the phone through the user's own GitHub repositories (encrypted)
 app/engine/brain.py     local brain: routing, act loop, plans, learning ; engine/cloud.py = cloud brains
@@ -79,7 +80,7 @@ Installed copy: `/opt/actos`. User data: `~/.actos` (database, memory, logs, led
 - **Tests must never start real programs:** no real install.sh, actos-update, claude, agy, or Ollama
   downloads. Use copies in `tmp_path` and stubs (`tests/conftest.py` blocks Ollama pull, delete, create, push
   and copy).
-- A release: change the code, add `tests/test_vNN.py`, run the whole suite, raise `VERSION` (70 = 7.0), add a
+- A release: change the code, add `tests/test_vNN.py`, run the whole suite, raise `VERSION` (71 = 7.1), add a
   short "Version X.Y" section at the top of the version notes in `README.md`. Release zips are signed with a
   key that is not in this repository.
 - Text that people read (what ActOS says, README, commit messages): plain words, short sentences, no em dashes,
