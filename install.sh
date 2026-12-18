@@ -227,7 +227,7 @@ sudo mkdir -p "$APP/models/piper" "$APP/models/wakeword" "$APP/models/whisper" "
 sudo rm -rf "$APP/engine" "$APP/actos"
 sudo cp -r "$SRC/app/engine" "$SRC/app/actos" "$APP/"
 sudo rm -rf "$APP/web" && sudo cp -r "$SRC/app/web" "$APP/"
-sudo cp "$SRC/app/actos_main.py" "$SRC/app/panel.py" "$SRC/app/window.py" "$SRC/app/atspi_helper.py" "$SRC/app/run.sh" "$SRC/app/export_training_data.py" "$SRC/VERSION" "$APP/"
+sudo cp "$SRC/app/actos_main.py" "$SRC/app/panel.py" "$SRC/app/window.py" "$SRC/app/atspi_helper.py" "$SRC/app/screen_portal.py" "$SRC/app/run.sh" "$SRC/app/export_training_data.py" "$SRC/VERSION" "$APP/"
 sudo install -m 755 "$SRC/tools/wifi-fix.sh" "$APP/wifi-fix.sh"   # sudo bash /opt/actos/wifi-fix.sh
 sudo install -m 755 "$SRC/app/actos-listen" "$APP/actos-listen"
 sudo install -m 644 "$SRC/app/no-remote-audio.sh" "$APP/no-remote-audio.sh"   # 4.9
