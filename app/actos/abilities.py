@@ -468,6 +468,37 @@ def t_see_window():
     return f"Window: {data.get('window', '?')}\n" + "\n".join(f"- {i['role']}: {i['name']}" for i in items[:60])
 
 
+def elements():
+    """6.7: the controls of the window in front with their places, numbered from 1 (the same numbers the brain
+    sees, so "click 3" means the third one)."""
+    data = atspi("elements")
+    items = data.get("items", [])
+    for n, item in enumerate(items, 1):
+        item["n"] = n
+    return data
+
+
+def _place(item):
+    box = item.get("screen") or item.get("box")
+    if not box:
+        return "place unknown"
+    where = "on the screen" if item.get("screen") else "in the window"
+    return f"at {box[0] + box[2] // 2},{box[1] + box[3] // 2} {where}"
+
+
+@tool("screen_elements", "List the buttons, fields, links and tabs of the window in front, numbered, with where they "
+      "are. Use it before clicking or typing in an app, instead of a screenshot.")
+def t_screen_elements():
+    data = elements()
+    items = data.get("items", [])
+    title = data.get("window", "The window")
+    if not items:
+        return f"{title} has no readable controls. Try look_at_screen."
+    lines = [f"{i['n']}. {i['role']} “{i['name']}” {_place(i)}" for i in items[:80]]
+    more = f"\n… and {len(items) - 80} more" if len(items) > 80 else ""
+    return f"Window: {title}" + (f" ({data['app']})" if data.get("app") else "") + "\n" + "\n".join(lines) + more
+
+
 @tool("click", "Click a button, link, menu item or checkbox in the window in front, by its name.",
       {"name": S("the visible name of what to click")}, ["name"])
 def t_click(name):
@@ -736,7 +767,7 @@ def t_power(action):
 
 engine_brain.EXTRA_ACT_RULES += [
     "For anything current (news, prices, opening hours, facts you don't know), use web_search, then read_webpage for details.",
-    "To use an app: see_window lists its buttons and fields, then click or fill_field; type_text and press_keys work everywhere.",
+    "To use an app: screen_elements (or see_window) lists its buttons and fields, then click or fill_field; type_text and press_keys work everywhere.",
     "When the user asks about the screen or something they see, use look_at_screen.",
     "For any arithmetic, use calculate: never compute numbers yourself. To answer from the web while the user "
     "watches, use search_in_browser.",

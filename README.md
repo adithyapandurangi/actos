@@ -341,6 +341,15 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.7: reading the window in front
+
+- **New ability "screen elements":** ActOS lists the buttons, fields, links and tabs of the window in front,
+  numbered, with where each one is. It reads them from Ubuntu's accessibility layer (the one screen readers use),
+  so it needs no picture and works for most apps.
+- Checked on this laptop (Wayland): apps give the places inside their window; places on the whole screen are
+  only used when the desktop gives real ones.
+- What a window shows counts as outside material, like an email or a web page.
+
 ## Version 6.6: seeing the screen on Wayland
 
 - **Screenshots through Ubuntu's permission.** On Ubuntu with Wayland, gnome-screenshot only gives an empty picture,
