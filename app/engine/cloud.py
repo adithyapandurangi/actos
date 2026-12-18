@@ -269,8 +269,9 @@ class CloudBrain:
 
     def _chat(self, messages, tools=None):
         """One step with the first provider that answers; on a limit, the next one takes over."""
-        from .tools import CONFIDENTIAL   # 4.2: the whole prompt is checked right before it is sent, every step
-        if CTX.confidential or CONFIDENTIAL.search(json.dumps(messages, default=str, ensure_ascii=False)):
+        from .tools import why_confidential   # 4.2: the whole prompt is checked right before it is sent, every step
+        if CTX.confidential or why_confidential("the prompt for the cloud brain",
+                                                json.dumps(messages, default=str, ensure_ascii=False)):
             CTX.confidential = True
             log("CLOUD", "Confidential material is in this request: it stays on this computer")
             raise Confidential("confidential material")
@@ -449,20 +450,21 @@ class HybridBrain:
     def confidential(self, text):
         """Rule 6: one check for everything that would be sent: the request, the conversation, what the last steps
         found, remembered facts, and anything a tool touched in this request (also paths with a confidential name)."""
-        from .tools import CONFIDENTIAL, RECENT_RESULTS
-        if CTX.confidential or CONFIDENTIAL.search(text or ""):
+        from .tools import RECENT_RESULTS, why_confidential
+        if CTX.confidential or why_confidential("the request", text):
             return True
-        parts = list(RECENT_RESULTS)
+        parts = [("what the last steps found", r) for r in RECENT_RESULTS]
         try:
-            parts += [m["text"] for m in (CTX.conversation() if CTX.conversation else [])[-10:]]
-            parts += CTX.memory.relevant(text or "")
+            parts += [("the conversation", m["text"]) for m in (CTX.conversation() if CTX.conversation else [])[-10:]]
+            parts += [("remembered facts", f) for f in CTX.memory.relevant(text or "")]
             if CTX.rag is not None:   # what memory would bring up, with the files it came from
                 for t_, meta, sim in CTX.rag.search(text or "", k=6):
                     if sim >= 0.3:
-                        parts += [t_, " ".join(str(v) for v in (meta or {}).values())]
+                        parts += [("memory search", t_),
+                                  ("a remembered file", " ".join(str(v) for v in (meta or {}).values()))]
         except Exception:
             pass
-        return any(CONFIDENTIAL.search(str(p)) for p in parts)
+        return any(why_confidential(where, str(p)) for where, p in parts)
 
     def cloud_blocked(self, text):
         if self.confidential(text):

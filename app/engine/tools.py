@@ -1320,6 +1320,23 @@ class _Confidential:
 CONFIDENTIAL = _Confidential()
 
 
+def why_confidential(where, text):
+    """6.5: say in the local log which confidential word matched and where, so the owner can see if a word in
+    ACT_CONFIDENTIAL_WORDS is too common. The report hides the words themselves (hide_confidential)."""
+    m = CONFIDENTIAL.search(str(text or ""))
+    if m:
+        from .ui import log
+        log("CLOUD", f"Confidential word “{m.group(0)}” matched in {where}")
+    return m
+
+
+def hide_confidential(text):
+    """6.5: the confidential words never appear in the report."""
+    CONFIDENTIAL.words()
+    rx = CONFIDENTIAL._rx
+    return rx.sub("[confidential word]", text) if rx is not None and text else text
+
+
 def confidential_dirs():
     """5.6: folders of the confidential projects (ACT_CONFIDENTIAL_DIRS, comma separated, ~ allowed)."""
     return [os.path.expanduser(d.strip()) for d in env("CONFIDENTIAL_DIRS", "").split(",") if d.strip()]
@@ -1407,6 +1424,33 @@ def uses_hands(name):
     return name in HANDS_TOOLS or name.startswith("browser_")
 
 
+def coerce_args(schema, args):
+    """6.5: every argument as the type its schema says. The brain sometimes sends a number where text is expected
+    (15 Dec 2026: create_worker and dismiss_task failed with "'int' object has no attribute 'strip'"), or text where
+    a number or yes/no is expected. What can't be converted is left as it is."""
+    props = schema.get("properties", {})
+    out = {}
+    for k, v in args.items():
+        kind = (props.get(k) or {}).get("type")
+        try:
+            if kind == "string" and isinstance(v, (int, float, bool)) and not isinstance(v, str):
+                v = str(v).lower() if isinstance(v, bool) else (str(int(v)) if isinstance(v, float) and v.is_integer() else str(v))
+            elif kind == "string" and isinstance(v, list):
+                v = ", ".join(str(x) for x in v)
+            elif kind == "integer" and isinstance(v, str) and v.strip().lstrip("-").isdigit():
+                v = int(v.strip())
+            elif kind == "integer" and isinstance(v, float) and v.is_integer():
+                v = int(v)
+            elif kind == "number" and isinstance(v, str):
+                v = float(v.strip())
+            elif kind == "boolean" and isinstance(v, str) and v.strip().lower() in ("true", "false", "yes", "no", "1", "0"):
+                v = v.strip().lower() in ("true", "yes", "1")
+        except (ValueError, AttributeError):
+            pass
+        out[k] = v
+    return out
+
+
 def run_tool(name, args, records, trusted=False):
     """Run one tool, show it in the log, record it permanently, and keep the result for learning.
     trusted=True is for ActOS's own fixed steps (like saving a payment note), never for model requests."""
@@ -1419,7 +1463,7 @@ def run_tool(name, args, records, trusted=False):
         if not t:
             raise RuntimeError(f"unknown tool {name}")
         allowed = set(t["schema"]["properties"])
-        clean = {k: v for k, v in args.items() if k in allowed}
+        clean = coerce_args(t["schema"], {k: v for k, v in args.items() if k in allowed})
         missing = [k for k in t["schema"]["required"] if k not in clean or clean[k] in (None, "")]
         if missing:
             raise RuntimeError(f"missing argument(s): {', '.join(missing)}")
@@ -1464,7 +1508,8 @@ def run_tool(name, args, records, trusted=False):
         log("RESULT", out.replace("\n", " ")[:160])
         if name in READS_OUTSIDE and not CTX.untrusted:
             CTX.untrusted = READS_OUTSIDE[name]
-        if CONFIDENTIAL.search(out) or CONFIDENTIAL.search(json.dumps(clean, default=str)):
+        if why_confidential(f"the result of {name}", out) or why_confidential(
+                f"the arguments of {name}", json.dumps(clean, default=str)):
             CTX.confidential = True   # 4.2: rule 6: from now on this request stays on this computer
         LEDGER.write("tool", tool=name, args=clean, ok=True, result=out)
         entry = {"tool": name, "args": clean, "ok": True, "result": str(out)[:600]}

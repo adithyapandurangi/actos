@@ -146,8 +146,10 @@ def confidential(task, folder):
     """Rule 6: a confidential project's design data (its folders, or a request about its design) stays here."""
     if CONFIDENTIAL.search(str(folder)):   # any folder of it: its runs, specs, imported designs, the unpacked app
         return True
-    if any(os.path.realpath(str(folder)).startswith(os.path.realpath(d)) for d in confidential_dirs()):
-        return True
+    for d in confidential_dirs():
+        if os.path.realpath(str(folder)).startswith(os.path.realpath(d)):
+            log("CLOUD", f"Confidential folder matched: {d}")   # 6.5: local log only
+            return True
     return bool(CONFIDENTIAL.search(task) and DESIGN.search(task))
 
 

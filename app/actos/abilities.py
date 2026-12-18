@@ -120,10 +120,44 @@ def search_web(query, count=5):
     return results
 
 
+NET_WAIT = 60        # 6.5: seconds a search waits for the connection to come back
+NET_POLL = 5
+NO_INTERNET = "The internet isn't working right now, so I couldn't search. Ask me again when it's back."
+
+
+def _search_after_outage(query, count, error):
+    """6.5 (17 Dec report: "self-signed certificate" during an outage, a router page answered). When the
+    connection check says offline, or the certificate fails (a login page or the router answering), say so in
+    plain words and try once more when the connection is back, instead of showing the raw error."""
+    from engine import network
+    from engine.ui import log
+    cert = isinstance(error, requests.exceptions.SSLError)
+    state = network.check()
+    if state == "online" and not cert:
+        raise error
+    log("SYSTEM", f"Web search: {'certificate refused' if cert else 'no connection'} ({state}); "
+                  f"waiting up to {NET_WAIT} s for the internet")
+    deadline = time.time() + NET_WAIT
+    while time.time() < deadline:
+        time.sleep(NET_POLL)
+        if network.check() == "online":
+            try:
+                return search_web(query, count)          # the one retry
+            except (requests.exceptions.SSLError, requests.exceptions.ConnectionError):
+                pass
+            break
+    return None
+
+
 @tool("web_search", "Search the internet. Returns titles, links and short summaries.",
       {"query": S("what to search for"), "count": I("how many results, default 5")}, ["query"])
 def t_web_search(query, count=5):
-    results = search_web(query, int(count or 5))
+    try:
+        results = search_web(query, int(count or 5))
+    except (requests.exceptions.SSLError, requests.exceptions.ConnectionError) as e:
+        results = _search_after_outage(query, int(count or 5), e)
+        if results is None:
+            return NO_INTERNET
     if not results:
         return "No results."
     return "\n".join(f"{i}. {t} ({urlparse(u).netloc}): {s[:220]}\n   {u}" for i, (t, u, s) in enumerate(results, 1))
