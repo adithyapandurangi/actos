@@ -182,3 +182,13 @@ def test_after_a_restart_actos_is_listening(app, monkeypatch):
     monkeypatch.setattr(threading, "Thread", lambda *x, **k: type("T", (), {"start": lambda self: None})())
     restarted.start()
     assert restarted.listening is True
+
+
+# ---------------------------------------------------------------- clear several tasks (6.5, task 3)
+def test_several_tasks_are_cleared_at_once_and_undo_brings_them_back(app):
+    a = app()
+    ids = [a.store.add_task(t, source="voice", who="user")[0] for t in ("Call the bank", "Buy milk", "Book the dentist")]
+    assert a.clear_tasks(ids[:2])[0] is True
+    assert [t["title"] for t in a.store.all_open()] == ["Book the dentist"]
+    a.undo_clear()
+    assert len(a.store.all_open()) == 3

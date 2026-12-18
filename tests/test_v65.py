@@ -478,3 +478,111 @@ def test_the_window_shows_the_line_and_the_checked_list():
     html = (ROOT / "app" / "web" / "index.html").read_text()
     assert 'id="mailline"' in html and 'api("/mail/checked")' in html and 'api("/mail/task", {key: b.dataset.mk})' in html
     assert "Couldn't sort, please look" in html
+
+
+# ---------------------------------------------------------------- 3: clear several, keep your place
+def test_clear_several_tasks_at_once_and_bring_them_all_back(app):
+    ids = [app.store.add_task(t, source="voice", who="user")[0] for t in ("Call the bank", "Buy milk", "Book the dentist")]
+    ok, msg, done = app.clear_tasks([ids[0], ids[2], 9999])
+    assert ok and msg == "Cleared 2 tasks." and done == [ids[0], ids[2]]
+    assert [t["title"] for t in app.store.all_open()] == ["Buy milk"]
+    assert app.undo_clear() == (True, "Brought 2 tasks back.")
+    assert len(app.store.all_open()) == 3
+
+
+def test_the_clear_endpoint_takes_a_list_of_ids_and_is_token_protected(app, monkeypatch, tmp_path):
+    import json
+    import urllib.request
+    from actos import panel_api, phone
+    monkeypatch.setenv("ACT_PANEL_PORT", "0")
+    monkeypatch.setattr(panel_api, "_CURRENT", {"app": panel_api.Starting(), "server": None})
+    monkeypatch.setattr(panel_api, "TOKEN_FILE", tmp_path / "panel.token")
+    monkeypatch.setattr(phone, "enabled", lambda: False)
+    ids = [app.store.add_task(t, source="voice", who="user")[0] for t in ("Call the bank", "Buy milk")]
+    server = panel_api.start(app)
+    port, secret = server.server_address[1], panel_api.token()
+
+    def post(path, body, token=True):
+        req = urllib.request.Request(f"http://127.0.0.1:{port}{path}", data=json.dumps(body).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", **({"X-ActOS-Token": secret} if token else {})})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, {}
+    assert post("/tasks/clear", {"ids": ids}, token=False)[0] == 403
+    assert post("/tasks/clear", {"ids": "1,2"})[0] == 400
+    status, r = post("/tasks/clear", {"ids": ids})
+    assert status == 200 and r["ids"] == ids and app.store.all_open() == []
+    assert post("/tasks/undo_clear", {})[1]["ok"] and len(app.store.all_open()) == 2
+    server.shutdown()
+
+
+def _window_state(n=30):
+    tasks = [dict(id=i, title=f"Task number {i}", who="user", minutes=5, area="work" if i % 2 else "personal", score=1 - i / 100,
+                  due="", overdue=False, section="urgent", group="", back="") for i in range(1, n + 1)]
+    return {"listening": True, "network": "online", "workers": [], "theme": "dark", "theme_mode": "dark", "activity_log": [],
+            "activity_seq": 0, "question": None, "mode": None, "detail": None, "reply": "", "tasks": tasks, "today": [],
+            "busy": False, "activity": "ready", "show_seq": 0, "wake_word": "Okay Nova", "calendar": True,
+            "mic": {"ok": True, "name": "Mic", "reason": "", "level": 0}, "cloud": False, "conversation": [], "conversation_seq": 0}
+
+
+def test_in_the_window_ticked_tasks_clear_at_once_and_the_list_keeps_its_place(tmp_path):
+    pytest.importorskip("playwright")
+    import json
+    from playwright.sync_api import sync_playwright
+    html = (ROOT / "app" / "web" / "index.html").read_text()
+    state, posts = _window_state(), []
+
+    def handle(route):
+        url, req = route.request.url, route.request
+        if url.split("#")[0].rstrip("/") == "http://localhost:9911":
+            return route.fulfill(body=html, content_type="text/html")
+        if url.endswith("/state"):
+            return route.fulfill(body=json.dumps(state), content_type="application/json")
+        if req.method == "POST":
+            posts.append((url.split(":9911")[1], json.loads(req.post_data or "{}")))
+            return route.fulfill(body=json.dumps({"ok": True, "message": "Cleared 2 tasks."}), content_type="application/json")
+        return route.fulfill(body="{}", content_type="application/json")
+    with sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception as e:
+            pytest.skip(f"no browser here: {e}")
+        pg = browser.new_page(viewport={"width": 1600, "height": 900})
+        pg.route("**/*", handle)
+        pg.goto("http://localhost:9911/#t=x")
+        pg.evaluate("localStorage.setItem('actos-group', 'all')")
+        pg.reload()
+        pg.wait_for_selector("#tasks .item")
+        assert pg.is_hidden("#clearsel")
+        pg.click('[data-sel="3"]')
+        pg.click('[data-sel="5"]')
+        assert pg.inner_text("#clearsel") == "Clear selected (2)"
+        scroller = pg.evaluate_handle("""() => { let el = document.getElementById('tasks');
+            while (el && el.scrollHeight <= el.clientHeight + 1) el = el.parentElement; return el; }""")
+        pg.evaluate("el => { el.scrollTop = 300; }", scroller)
+        top = pg.evaluate("el => el.scrollTop", scroller)
+        assert top > 0
+        state["tasks"] = state["tasks"][:]          # a refresh with a changed list (one task done elsewhere)
+        state["tasks"].pop(0)
+        pg.wait_for_timeout(1300)
+        assert pg.evaluate("el => el.scrollTop", scroller) == top          # the list didn't jump
+        assert pg.is_checked('[data-sel="3"]')                             # the ticks survive a refresh
+        pg.click("#clearsel")
+        pg.wait_for_timeout(300)
+        assert ("/tasks/clear", {"ids": [3, 5]}) in posts
+        assert "Cleared 2 tasks." in pg.inner_text("#undobar")
+        pg.click("#undobtn")
+        pg.wait_for_timeout(200)
+        assert posts[-1][0] == "/tasks/undo_clear"
+        pg.click('[data-selall="urgent"]')
+        assert pg.inner_text("#clearsel") == f"Clear selected ({len(state['tasks'])})"
+        browser.close()
+
+
+def test_the_phone_page_can_select_and_clear_several():
+    html = (ROOT / "app" / "web" / "phone.html").read_text()
+    assert "data-select" in html and "data-pickall" in html and "Clear selected (${picked.size})" in html
+    assert 'HOME.call("/tasks/clear", {ids})' in html and 'HOME.call("/tasks/undo_clear", {})' in html
+    assert "const y = scrollY;" in html and "scrollTo(0, y);" in html
