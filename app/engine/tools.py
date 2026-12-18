@@ -117,7 +117,7 @@ GUARDED = {"delegate_coding_agent", "run_command", "write_file", "append_file", 
            "complete_task", "dismiss_task", "rate_priority", "focus_mode"}
 
 
-from .askpolicy import needs_asking, unsafe_url  # noqa: E402  (6.1)
+from .askpolicy import needs_asking, sending_step, unsafe_url  # noqa: E402  (6.1, 6.5)
 CTX = Context()
 REGISTRY = {}
 
@@ -1381,6 +1381,19 @@ def _unsafe_address(name, args):
     return "not approved: the address could be unsafe"
 
 
+def _sending(name, args):
+    """6.5 (owner, 18 Dec 2026): sending an email or message, posting, publishing, uploading to a site or
+    submitting a form is asked first. A yes counts for this task."""
+    what = sending_step(name, args)
+    if not what:
+        return None
+    ask = CTX.confirm or CTX.ask_user
+    if ask and ask(f"This sends or posts something in your name: {what}. Should I do it?"):
+        CTX.approved_call = True
+        return None
+    return "not approved: it would send or post something"
+
+
 def guard(name, args):
     """While a request works with outside material (an email, a web page), a step that changes something
     is asked about once for the whole task (version 28: no longer every step). Remembered approvals don't
@@ -1389,6 +1402,9 @@ def guard(name, args):
     if refused:
         return refused
     refused = _unsafe_address(name, args)
+    if refused:
+        return refused
+    refused = _sending(name, args)
     if refused:
         return refused
     network = _outside_network_question(name, args)

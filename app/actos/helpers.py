@@ -4,7 +4,7 @@
 while you keep talking to ActOS. Each helper:
 - is its own task: its approvals, the outside material it read and its Stop are its own (engine/tools.task_scope);
 - has every tool ActOS has, except paying and starting more helpers;
-- follows the same asking rules as ActOS (6.1): it asks only before deleting, unsafe sites or downloads, paying
+- follows the same asking rules as ActOS (6.1): it asks only before deleting, unsafe sites or downloads, sending or posting, paying
   and shutting down. Questions come one at a time and say which helper asks;
 - shares the screen, keyboard and ActOS's browser with the others one at a time (whoever uses them first keeps
   them until it's done);

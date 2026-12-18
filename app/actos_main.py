@@ -155,8 +155,8 @@ ALWAYS_ASK = {"power"}  # shutting down or restarting: asked every time, because
 
 
 def once_per_task(ask):
-    """Version 28, changed in 6.1: ActOS asks only before deleting, unsafe sites or downloads, paying and
-    shutting down (engine/askpolicy.py); everything else it just does.
+    """Version 28, changed in 6.1: ActOS asks only before deleting, unsafe sites or downloads, paying,
+    shutting down and (6.5) sending or posting (engine/askpolicy.py); everything else it just does.
     - Within one task, one yes covers every step. A yes is no longer remembered for later tasks.
     - Steps steered by an email or web page are asked once per task and never remembered.
     - Shutting down or restarting is asked every time."""
@@ -172,7 +172,7 @@ def once_per_task(ask):
             ok = ask(question)
             CTX.task_yes_for_outside = ok
             return ok
-        # 6.1: only deleting, unsafe sites and downloads, paying and shutting down get here, so a yes is
+        # 6.1: only deleting, unsafe sites and downloads, paying, shutting down and sending (6.5) get here, so a yes is
         # never remembered for later tasks. Within one task one yes still covers the next steps.
         if app is not None and app.task_approved and tool not in ALWAYS_ASK:
             log("ROUTE", f"Already approved (this task): {question}")

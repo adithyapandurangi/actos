@@ -677,3 +677,61 @@ def test_the_report_hides_the_confidential_words():
     from engine.tools import hide_confidential
     assert hide_confidential("CLOUD Confidential word “Falcon” matched") == \
         "CLOUD Confidential word “[confidential word]” matched"
+
+
+# ---------------------------------------------------------------- 6.5: ask before sending or posting
+from engine import askpolicy as P
+from engine import tools as T
+
+
+@pytest.mark.parametrize("tool,args", [
+    ("browser_click", {"text": "Send"}), ("click", {"name": "Post"}), ("browser_click", {"text": " Publish "}),
+    ("click", {"name": "Submit"}), ("browser_click", {"text": "Reply all"}), ("click", {"name": "Upload"}),
+    ("browser_press", {"keys": "Control+Enter"}), ("press_keys", {"keys": "ctrl+enter"}),
+    ("run_command", {"command": "echo hi | mail -s test someone@example.org"}),
+    ("run_command", {"command": "curl -X POST https://api.example.org/messages -d text=hi"}),
+    ("run_command", {"command": "curl -F file=@notes.pdf https://upload.example.org"}),
+    ("run_command", {"command": "cd ~/site && git push origin main"}),
+    ("run_command", {"command": "gh pr create --fill"}),
+    ("run_command", {"command": "scp report.pdf server:/srv/"}),
+    ("run_command", {"command": "twine upload dist/*"}),
+])
+def test_sending_and_posting_steps_are_recognised(tool, args):
+    assert P.sending_step(tool, args)
+
+
+@pytest.mark.parametrize("tool,args", [
+    ("browser_click", {"text": "Sign in"}), ("click", {"name": "Sent items"}), ("browser_click", {"text": "Posts"}),
+    ("click", {"name": "Send feedback about this page later"}), ("browser_press", {"keys": "Enter"}),
+    ("run_command", {"command": "curl -s https://wttr.in/Delhi"}), ("run_command", {"command": "git status"}),
+    ("run_command", {"command": "ls ~/Uploads"}), ("open_website", {"address_or_search": "https://mail.google.com"}),
+])
+def test_ordinary_steps_are_not_sending(tool, args):
+    assert not P.sending_step(tool, args)
+
+
+def test_a_send_button_is_asked_and_no_means_not_sent(monkeypatch):
+    asked = []
+    monkeypatch.setattr(CTX, "untrusted", "")
+    monkeypatch.setattr(CTX, "confirm", lambda q: asked.append(q) or False)
+    assert T.guard("browser_click", {"text": "Send"}) == "not approved: it would send or post something"
+    assert "sends or posts something in your name" in asked[0] and "“Send”" in asked[0]
+    asked.clear()
+    assert T.guard("browser_click", {"text": "Sign in"}) is None and asked == []
+
+
+def test_a_yes_lets_it_send(monkeypatch):
+    monkeypatch.setattr(CTX, "untrusted", "")
+    monkeypatch.setattr(CTX, "confirm", lambda q: True)
+    assert T.guard("run_command", {"command": "git push"}) is None
+
+
+def test_the_policy_asks_for_the_sending_question():
+    assert P.needs_asking("browser_click", "This sends or posts something in your name: clicking “Send”. Should I do it?")
+    assert not P.needs_asking("browser_click", "Click “Send feedback”?")   # only the sending question counts
+
+
+def test_the_cloud_brain_and_the_guides_name_sending():
+    root = Path(__file__).resolve().parents[1]
+    assert "sending or posting something" in (root / "app/engine/cloud.py").read_text()
+    assert "sending or" in (root / "CLAUDE.md").read_text()
