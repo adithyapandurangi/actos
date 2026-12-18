@@ -586,3 +586,94 @@ def test_the_phone_page_can_select_and_clear_several():
     assert "data-select" in html and "data-pickall" in html and "Clear selected (${picked.size})" in html
     assert 'HOME.call("/tasks/clear", {ids})' in html and 'HOME.call("/tasks/undo_clear", {})' in html
     assert "const y = scrollY;" in html and "scrollTo(0, y);" in html
+
+
+# ---------------------------------------------------------------- task 4: tool errors from the report
+import requests as _requests
+
+from actos import abilities
+from engine import network
+from engine.tools import coerce_args
+
+
+def test_every_text_argument_takes_a_number_without_breaking():
+    """15 Dec: create_worker and dismiss_task failed with "'int' object has no attribute 'strip'"."""
+    checked = 0
+    for name, t in REGISTRY.items():
+        props = t["schema"]["properties"]
+        texts = [k for k, v in props.items() if v.get("type") == "string"]
+        if not texts:
+            continue
+        out = coerce_args(t["schema"], {k: 3 for k in texts})
+        assert all(out[k] == "3" for k in texts), name
+        checked += 1
+    assert checked > 50
+
+
+def test_numbers_flags_and_lists_become_what_the_schema_says():
+    schema = {"properties": {"s": {"type": "string"}, "i": {"type": "integer"}, "n": {"type": "number"},
+                             "b": {"type": "boolean"}, "l": {"type": "string"}}}
+    out = coerce_args(schema, {"s": 2.0, "i": "7", "n": "1.5", "b": "yes", "l": ["a", "b"]})
+    assert out == {"s": "2", "i": 7, "n": 1.5, "b": True, "l": "a, b"}
+    assert coerce_args(schema, {"i": "seven"}) == {"i": "seven"}       # nothing invented
+
+
+def test_the_two_tools_from_the_report_take_a_number(app, monkeypatch):
+    app.store.add_task("Water the plants", who="me")
+    out, failed = run_tool("dismiss_task", {"match": 1}, [])
+    assert "has no attribute" not in out
+    made = []
+    monkeypatch.setattr(type(app.workers), "create", lambda self, goal: made.append(goal) or "made")
+    out, failed = run_tool("create_worker", {"goal": 5}, [])
+    assert not failed and made == ["5"]
+
+
+def test_web_search_says_the_internet_is_down_and_tries_again_when_back(monkeypatch):
+    calls, states = [], iter(["no_internet", "no_internet", "online"])
+    monkeypatch.setattr(abilities, "NET_POLL", 0)
+
+    def search(q, n):
+        calls.append(q)
+        if len(calls) == 1:
+            raise _requests.exceptions.SSLError("self-signed certificate in certificate chain")
+        return [("Result", "https://example.org", "found")]
+    monkeypatch.setattr(abilities, "search_web", search)
+    monkeypatch.setattr(network, "check", lambda: next(states))
+    assert "example.org" in abilities.t_web_search("weather")
+    assert len(calls) == 2                                               # one retry, once it was back
+
+
+def test_web_search_gives_plain_words_when_the_internet_stays_down(monkeypatch):
+    monkeypatch.setattr(abilities, "NET_POLL", 0)
+    monkeypatch.setattr(abilities, "NET_WAIT", 0.0001)
+    monkeypatch.setattr(network, "check", lambda: "no_dns")
+
+    def search(q, n):
+        raise _requests.exceptions.ConnectionError("Name or service not known")
+    monkeypatch.setattr(abilities, "search_web", search)
+    out = abilities.t_web_search("weather")
+    assert out == abilities.NO_INTERNET and "certificate" not in out
+
+
+def test_a_connection_error_while_online_is_still_reported(monkeypatch):
+    monkeypatch.setattr(network, "check", lambda: "online")
+    monkeypatch.setattr(abilities, "search_web", lambda q, n: (_ for _ in ()).throw(
+        _requests.exceptions.ConnectionError("reset by peer")))
+    out, failed = run_tool("web_search", {"query": "x"}, [])
+    assert failed and "reset by peer" in out
+
+
+def test_the_local_log_names_the_confidential_word_and_where(monkeypatch):
+    from engine import ui
+    from engine.tools import why_confidential
+    lines = []
+    monkeypatch.setattr(ui, "LISTENERS", ui.LISTENERS + [lambda kind, msg: lines.append(msg)])
+    assert why_confidential("the conversation", "notes on the Falcon channel")
+    assert any("“Falcon”" in l and "the conversation" in l for l in lines)
+    assert not why_confidential("the request", "open the calendar")
+
+
+def test_the_report_hides_the_confidential_words():
+    from engine.tools import hide_confidential
+    assert hide_confidential("CLOUD Confidential word “Falcon” matched") == \
+        "CLOUD Confidential word “[confidential word]” matched"

@@ -975,7 +975,10 @@ def create_report(app):
         f"{' (heard: ' + repr(r['heard'][:60]) + ')' if r.get('kind') == 'asked' and r.get('heard') else ''}"
         for r in steps))
     from engine.ui import redact
-    text = redact(SECRET.sub(lambda m: m.group(1) + ": [hidden]", "\n".join(lines)))
+    from engine.tools import hide_confidential, confidential_dirs
+    text = hide_confidential(redact(SECRET.sub(lambda m: m.group(1) + ": [hidden]", "\n".join(lines))))
+    for d in confidential_dirs():   # 6.5: the confidential folders stay out of the report too
+        text = text.replace(d, "[confidential folder]")
     folder = HOME / "Downloads"
     folder.mkdir(exist_ok=True)
     path = folder / f"actos-report-{datetime.now():%Y%m%d-%H%M}.txt"
