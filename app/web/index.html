@@ -96,6 +96,9 @@ body.lost .status{border-color:var(--warn)}
 .ch{margin:0 0 12px;font-size:var(--fs-s);font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
 .card.update{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 #ucard[hidden]{display:none}
+.micoff{display:block;width:100%;text-align:left;font:inherit;font-weight:700;font-size:1.05em;cursor:pointer;color:var(--warn);
+  border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 12%,var(--card))}
+.micoff[hidden]{display:none}
 /* ---------- question */
 .question{border:1px solid rgba(185,167,255,.45);background:linear-gradient(135deg,rgba(185,167,255,.13),rgba(127,209,199,.08)),var(--card)}
 .question p{margin:0 0 14px;font-size:var(--fs-l);font-weight:600;line-height:1.35}
@@ -457,6 +460,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 
       <div class="col">
         <div class="card question update" id="ucard" hidden>
           <span style="flex:1;font-weight:600" id="utext"></span><button type="button" class="chip primary" id="ubtn">Install now</button></div>
+        <button type="button" class="card micoff" id="micoff" hidden>Microphone off: tap to turn on</button>
         <div class="card question" id="qcard" hidden><p id="qtext"></p><div class="detail" id="qdetail" hidden></div><div class="chips" id="chips"></div></div>
         <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0">
           <div class="chat" id="chat" role="log" aria-label="Conversation" aria-live="off"><div class="empty"><b>Connecting…</b>One moment.</div></div>
@@ -578,6 +582,7 @@ $("send").onclick = () => { send($("say").value); $("say").value = ""; };
 $("say").onkeydown = e => { if (e.key === "Enter") $("send").onclick(); };
 $("next").onclick = () => send("what should I do next");
 $("listenbtn").onclick = () => api("/listening", {on: S.listening === false});
+$("micoff").onclick = () => api("/listening", {on: true});   // 6.5: one tap turns the microphone back on
 // ---------- upload: the paperclip, or drop files anywhere on the window
 async function uploadFiles(files) {
   for (const f of files) {
@@ -679,6 +684,7 @@ function render(s) {
   $("talk").classList.toggle("off", local && !mic.ok); syncTalk();
   $("listenbtn").textContent = s.listening === false ? "Start listening" : "Stop listening";
   $("listenbtn").classList.toggle("primary", s.listening === false);
+  $("micoff").hidden = !(local && s.listening === false);
   if (s.listening === false && !["working", "speaking", "starting"].includes(s.activity)) {
     orb = "orb off"; status = "Not listening · microphone off";
   }

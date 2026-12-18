@@ -213,6 +213,18 @@ def take_input(app):
         return None, None
 
 
+# 6.5: switching the microphone off is decided here, from the words themselves, never by the brain
+STOP_LISTENING = re.compile(r"\b(stop listening|microphone off|mic off|turn (?:off )?(?:the |your )?(?:microphone|mic)(?: off)?)\b", re.I)
+NOT_STOP = re.compile(r"\b(don'?t|do not|never|why|how|when|did you|didn'?t)\b", re.I)
+
+
+def wants_mic_off(text):
+    """True when you ask ActOS to stop listening, not when you ask about it ("why did you stop listening?")."""
+    text = text or ""
+    return bool(STOP_LISTENING.search(text)) and not NOT_STOP.search(text) and (
+        "off" in text.lower() or "stop listening" in text.lower())
+
+
 class Session:
     """What happens with anything you say, type or tap. Shared by every mode."""
 
@@ -230,6 +242,9 @@ class Session:
         app.add_message("you", text)
         log("HEARD", text)
         try:
+            if wants_mic_off(text):
+                app.set_listening(False, by=text, queue_signal=False)
+                return t("Microphone off. Tap Start listening when you want me back.", "Mikrofon aus.")
             if app.pending:
                 reply = app.handle_answer(text, self.run_request)
                 if reply is not None:

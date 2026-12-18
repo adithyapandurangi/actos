@@ -170,3 +170,15 @@ def test_a_newer_signed_zip_in_downloads_is_found(tmp_path, monkeypatch):
     monkeypatch.setattr(updates, "installed_version", lambda: 64)
     found = updates.find_update()
     assert found and found[1] == str(zp)
+
+
+# ---------------------------------------------------------------- listening (6.5, task 1A)
+def test_after_a_restart_actos_is_listening(app, monkeypatch):
+    a = app()
+    a.set_listening(False)
+    assert a.listening is False
+    restarted = ActOS(a.store, Calendar(""), a.mail, a.docs, a.brain)   # the same database, a new start
+    monkeypatch.setattr(restarted, "check_update", lambda *x, **k: None)
+    monkeypatch.setattr(threading, "Thread", lambda *x, **k: type("T", (), {"start": lambda self: None})())
+    restarted.start()
+    assert restarted.listening is True

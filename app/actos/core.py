@@ -310,14 +310,26 @@ class ActOS:
 
     @property
     def listening(self):
-        """Stop listening (home screen button or "stop listening"): kept across restarts until switched on again."""
+        """Stop listening (home screen button, or the words "stop listening" / "microphone off").
+        6.5: never switched off by the brain, and every start of ActOS listens again (start())."""
         return self.store.get_state("listening", "1") == "1"
 
-    def set_listening(self, on):
+    def set_listening(self, on, by="button", queue_signal=True):
+        """by: "button", "start", or the words you said. queue_signal=False when the caller answers you itself."""
         self.store.set_state("listening", "1" if on else "0")
-        self.inputs.put(("listening", bool(on)))
+        why = "button" if by == "button" else "start of ActOS" if by == "start" else f"you said '{by[:80]}'"
+        line = f"Listening on: {why}" if on else f"Stopped listening: {why}"
+        history = json.loads(self.store.get_state("listening_log", "[]") or "[]")
+        history.append(f"{datetime.now():%Y-%m-%d %H:%M:%S} {line}")
+        self.store.set_state("listening_log", json.dumps(history[-5:], ensure_ascii=False))
+        if queue_signal:
+            self.inputs.put(("listening", bool(on)))
         self.wakeup.set()
-        log("WAKE", "Listening on" if on else "Stopped listening: microphone off")
+        log("WAKE", line)
+
+    def listening_history(self):
+        """The last 5 times listening was switched on or off, and by whom (for the report)."""
+        return json.loads(self.store.get_state("listening_log", "[]") or "[]")
 
     def touch(self):
         self.last_interaction = datetime.now()
@@ -1448,6 +1460,8 @@ class ActOS:
             self.collect_mail()
 
     def start(self):
+        if not self.listening:   # 6.5: a restart always listens again; the microphone was off before
+            self.set_listening(True, by="start", queue_signal=False)
         if self.store.get_state("trust:install_update"):   # 4.2: updates are always asked about now
             self.store.set_state("trust:install_update", "")
             log("SYSTEM", "Removed the remembered yes for installing updates: ActOS now asks every time")
