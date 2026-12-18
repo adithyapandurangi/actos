@@ -245,3 +245,82 @@ def test_the_vision_question_stays_local_and_reads_json(monkeypatch, tmp_path):
     assert abilities.vision_spot("the Play button") == (812, 455)
     assert sent["url"].startswith(abilities.CFG["ollama_url"])               # the local brain, not a cloud
     assert "1920 x 1080 pixels" in sent["json"]["messages"][0]["content"]
+
+
+# ---------------------------------------------------------------- 6.9 (task 5.4): the loop
+import threading
+
+from engine.tools import CTX
+
+
+class FakeBrain:
+    def __init__(self, steps):
+        self.steps, self.seen = list(steps), []
+
+    def json(self, system, user, schema, **kw):
+        self.seen.append(user)
+        return self.steps.pop(0)
+
+
+@pytest.fixture
+def loop(desk, monkeypatch):
+    looks = iter(f"Window: Editor\n1. text “Document” look {n}" for n in range(100))
+    monkeypatch.setattr(abilities, "_look", lambda: next(looks))
+    monkeypatch.setattr(CTX, "stop", threading.Event())
+    monkeypatch.setattr(CTX, "untrusted", "")
+    monkeypatch.setattr(CTX, "allowed_tools", None)
+
+    def brain(steps):
+        b = FakeBrain(steps)
+        monkeypatch.setattr(abilities, "_screen_brain", lambda: b)
+        return b
+    return brain
+
+
+def test_the_loop_looks_acts_and_checks_until_done(loop, desk, monkeypatch):
+    opened = []
+    from engine import tools as T
+    monkeypatch.setitem(T.REGISTRY["open_app"], "fn", lambda name: opened.append(name) or f"Opened {name}")
+    b = loop([{"action": "open_app", "target": "Text Editor", "why": "need the editor"},
+              {"action": "type", "target": "", "text": "hello", "why": "write the word"},
+              {"action": "done", "why": "The editor is open and says hello."}])
+    assert abilities.t_do_on_screen("open the text editor and write hello") == "The editor is open and says hello."
+    assert opened == ["Text Editor"] and ("fill", "", "hello") in desk["acts"]
+    assert "1. open_app Text Editor -> Opened Text Editor; the screen changed" in b.seen[2]
+    assert "look 2" in b.seen[2]                                        # it looked again after each step
+
+
+def test_the_loop_stops_after_20_steps(loop):
+    loop([{"action": "scroll", "target": "down", "why": "looking"}] * 25)
+    assert abilities.t_do_on_screen("find the end").startswith("I did 20 steps and the goal isn't reached yet")
+
+
+def test_the_stop_button_ends_the_loop(loop, desk):
+    def steps():
+        yield {"action": "click", "target": "1", "why": "first"}
+        CTX.stop.set()                                                    # Stop pressed (or the wake phrase said)
+        yield {"action": "click", "target": "1", "why": "second"}
+    gen = steps()
+    b = loop([])
+    b.json = lambda *a, **k: next(gen)
+    assert abilities.t_do_on_screen("click around") == "Stopped after 1 step(s), as you asked."
+
+
+def test_the_loop_never_pays(loop, desk):
+    desk["tree"]["items"].append({"role": "push button", "name": "Place order", "box": [1, 1, 9, 9], "screen": None})
+    loop([{"action": "click", "target": "Place order", "why": "finish the order"},
+          {"action": "done", "why": "ordered"}])
+    out = abilities.t_do_on_screen("order the shoes")
+    assert out.startswith("Not done: ActOS never pays") and desk["acts"] == []
+
+
+def test_the_loop_says_when_it_is_stuck(loop):
+    loop([{"action": "stuck", "why": "a password is needed"}])
+    assert abilities.t_do_on_screen("sign in") == "I stopped on the screen: a password is needed."
+
+
+def test_the_loop_uses_only_the_local_brain():
+    import inspect
+    src = inspect.getsource(abilities._screen_brain)
+    assert "engine_brain.Ollama(" in src and "cloud" not in src.split('"""')[-1]
+    assert "Never pay" in abilities.SCREEN_PROMPT
