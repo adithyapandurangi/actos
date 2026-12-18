@@ -51,6 +51,13 @@ h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute
 .task{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
   padding:12px;margin-bottom:8px;transition:opacity .25s,transform .25s}
 .task.gone{opacity:0;transform:translateX(40px)}
+.task .pick{width:24px;height:24px;flex:none;margin-top:3px;accent-color:var(--accent)}
+.task.picked{border-color:var(--accent)}
+.selrow{display:flex;gap:10px;justify-content:flex-end;margin:6px 0}
+.selrow button{min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.selrow .danger{background:var(--danger, #c0392b);border-color:transparent;color:#fff}
+.selall{display:flex;gap:10px;align-items:center;color:var(--muted);padding:4px 2px}
+.selall input{width:20px;height:20px;accent-color:var(--accent)}
 .tick{width:30px;height:30px;border-radius:50%;border:2px solid var(--muted);background:none;flex:none;margin-top:1px;display:grid;place-items:center}
 .tick:active,.tick.on{background:var(--accent);border-color:var(--accent)}
 .tick svg{width:16px;height:16px;stroke:var(--on-accent);opacity:0}.tick.on svg{opacity:1}
@@ -142,6 +149,7 @@ const GROUPS = [["past", "Past due"], ["events", "Events over"], ["noaction", "N
 const MODE = location.hostname.endsWith(".github.io") || location.hash.startsWith("#g=") || localStorage.actosGh ? "github" : "home";
 let view = {tasks: [], today: [], chat: []}, tab = "tasks", filter = localStorage.actosFilter || "all", openId = null;
 let hidden = new Set(), pendingChat = [], lastUpdated = null, fail = 0;
+let selecting = false, picked = new Set(), listIds = {urgent: [], later: []};   // 6.5: clear several at once
 
 // ---------- theme
 function theme(t) { document.documentElement.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = t === "dark" ? "#0b1220" : "#f4f6fb"; }
@@ -258,7 +266,9 @@ function taskHtml(t) {
   const due = t.due ? `<span class="chip ${t.overdue ? "late" : ""}">${t.overdue ? "Overdue · " : "Due "}${esc(t.due)}</span>` : "";
   const area = t.area ? `<span class="chip">${t.area === "work" ? "Work" : "Personal"}</span>` : "";
   const acts = openId === t.id ? `<div class="acts"><button data-act="drop" data-id="${t.id}">Drop</button><button class="primary" data-act="done" data-id="${t.id}">Done</button></div>` : "";
-  return `<div class="task" id="task${t.id}"><button class="tick" data-act="done" data-id="${t.id}" aria-label="Done: ${esc(t.title)}">${icTick}</button>
+  const lead = selecting ? `<input type="checkbox" class="pick" data-pick="${t.id}" ${picked.has(t.id) ? "checked" : ""} aria-label="Select: ${esc(t.title)}">`
+    : `<button class="tick" data-act="done" data-id="${t.id}" aria-label="Done: ${esc(t.title)}">${icTick}</button>`;
+  return `<div class="task${picked.has(t.id) ? " picked" : ""}" id="task${t.id}">${lead}
     <div class="body"><div class="title">${esc(t.title)}</div><div class="meta">${due}${area}</div>${acts}</div>
     <button class="more" data-open="${t.id}" aria-expanded="${openId === t.id}" aria-label="More for ${esc(t.title)}">⋯</button></div>`;
 }
@@ -269,17 +279,25 @@ function drawTasks() {
   const n = k => all.filter(t => t.area === k).length;
   let h = `<div class="seg" role="group" aria-label="Show">${[["all", `All ${all.length}`], ["work", `Work ${n("work")}`], ["personal", `Personal ${n("personal")}`]]
     .map(([k, l]) => `<button data-filter="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}</div>`;
+  const ids = new Set(shown.map(t => t.id));
+  for (const id of [...picked]) if (!ids.has(id)) picked.delete(id);
+  listIds = {urgent: urgent.map(t => t.id), later: later.map(t => t.id)};
+  const selAll = (list, items) => selecting && items.length ? `<label class="selall"><input type="checkbox" data-pickall="${list}" ${items.every(t => picked.has(t.id)) ? "checked" : ""}> Select all</label>` : "";
+  h += `<div class="selrow"><button class="selbtn" data-select aria-pressed="${selecting}">${selecting ? "Done selecting" : "Select"}</button>`
+    + (selecting && picked.size ? `<button class="primary danger" data-clearpicked>Clear selected (${picked.size})</button>` : "") + `</div>`;
   if ((view.today || []).length) h += `<h2>Today</h2><div class="today">${view.today.map(e => `<div><b>${esc(e.time)}</b><span>${esc(e.title)}</span></div>`).join("")}</div>`;
   h += `<h2><span>This week</span><span>${urgent.length}</span></h2>`;
-  h += urgent.length ? urgent.map(taskHtml).join("") : `<div class="empty"><b>Nothing urgent</b>Nothing due this week. Well done.</div>`;
+  h += urgent.length ? selAll("urgent", urgent) + urgent.map(taskHtml).join("") : `<div class="empty"><b>Nothing urgent</b>Nothing due this week. Well done.</div>`;
   if (later.length) {
-    h += `<h2><span>Later</span><span>${later.length}</span></h2>`;
+    h += `<h2><span>Later</span><span>${later.length}</span></h2>` + selAll("later", later);
     for (const [g, label] of GROUPS) {
       const items = later.filter(t => (t.group || "nodate") === g);
       if (items.length) h += `<details ${sessionStorage["g_" + g] ? "open" : ""} data-g="${g}"><summary>${label} <span>${items.length}</span></summary>${items.map(taskHtml).join("")}</details>`;
     }
   }
+  const y = scrollY;   // 6.5: a refresh or a clear never jumps to the top
   $("main").innerHTML = h;
+  scrollTo(0, y);
   $("count").hidden = !urgent.length; $("count").textContent = urgent.length;
 }
 function drawChat() {
@@ -333,8 +351,32 @@ function trouble(e) {
   if (e.message === "pair") return "This phone has to be paired again.";
   return MODE === "github" ? "No connection to GitHub. Try again in a moment." : "The computer can't be reached right now.";
 }
+async function clearPicked() {
+  const ids = [...picked];
+  if (!ids.length) return;
+  ids.forEach(id => hidden.add(id)); picked.clear(); selecting = false; draw();
+  const back = async () => {
+    ids.forEach(id => hidden.delete(id)); draw();
+    try {
+      if (MODE === "github") { for (const id of ids) await SRC.send({type: "task", id, action: "undo"}); }
+      else await HOME.call("/tasks/undo_clear", {});
+    } catch { snack("Undo didn't get through. Try again."); }
+  };
+  try {
+    if (MODE === "github") { for (const id of ids) await SRC.send({type: "task", id, action: "drop"}); }
+    else await HOME.call("/tasks/clear", {ids});
+    snack(`Cleared ${ids.length} task${ids.length === 1 ? "" : "s"}`, back);
+  } catch (e) { ids.forEach(id => hidden.delete(id)); draw(); snack(trouble(e)); }
+}
+$("main").addEventListener("change", e => {
+  const one = e.target.closest("[data-pick]"), all = e.target.closest("[data-pickall]");
+  if (one) { const id = Number(one.dataset.pick); one.checked ? picked.add(id) : picked.delete(id); return draw(); }
+  if (all) { for (const id of listIds[all.dataset.pickall] || []) all.checked ? picked.add(id) : picked.delete(id); return draw(); }
+});
 $("main").addEventListener("click", e => {
   const b = e.target.closest("button");
+  if (b?.dataset.select !== undefined) { selecting = !selecting; if (!selecting) picked.clear(); return draw(); }
+  if (b?.dataset.clearpicked !== undefined) return clearPicked();
   if (b?.dataset.act) return tick(Number(b.dataset.id), b.dataset.act);
   if (b?.dataset.open) { openId = openId === Number(b.dataset.open) ? null : Number(b.dataset.open); return draw(); }
   if (b?.dataset.filter) { filter = localStorage.actosFilter = b.dataset.filter; return draw(); }

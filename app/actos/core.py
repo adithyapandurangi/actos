@@ -689,6 +689,22 @@ class ActOS:
             log("TASK", f"Cleared the Later group “{names[group]}”: {len(tasks)} tasks")
         return True, f"Cleared “{names[group]}”: {len(tasks)} task{'s' if len(tasks) != 1 else ''}.", [x["id"] for x in tasks]
 
+    def clear_tasks(self, ids):
+        """6.5: clear the tasks you ticked, in one go (marked "not needed"). Undo brings all of them back."""
+        before = []
+        for task_id in ids:
+            task = self.store.get(int(task_id))
+            if not task or task["status"] not in ("open", "snoozed"):
+                continue
+            before.append({"id": task["id"], "status": task["status"], "snooze_until": task.get("snooze_until")})
+            self.store.update(task["id"], status="dismissed")
+            if self.pending and self.pending.get("task_id") == task["id"]:
+                self.pending = None
+        self.store.set_state("group_cleared", json.dumps(before))
+        if before:
+            log("TASK", f"Cleared {len(before)} selected task{'s' if len(before) != 1 else ''}")
+        return True, f"Cleared {len(before)} task{'s' if len(before) != 1 else ''}.", [b["id"] for b in before]
+
     def undo_clear(self):
         before = json.loads(self.store.get_state("group_cleared", "[]") or "[]")
         for b in before:

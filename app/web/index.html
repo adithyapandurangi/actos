@@ -102,6 +102,11 @@ body.lost .status{border-color:var(--warn)}
 .mailline{grid-column:1/-1;margin-top:8px;padding:8px 10px;text-align:left;font:inherit;font-size:.9em;color:var(--muted);background:none;
   border:1px dashed var(--line);border-radius:12px;cursor:pointer}
 .mailline[hidden]{display:none}
+.clearsel{grid-column:1/-1;justify-self:start}
+.clearsel[hidden]{display:none}
+.item .sel{width:18px;height:18px;margin:0 2px 0 0;flex:none;accent-color:var(--accent);cursor:pointer}
+.item.picked{outline:2px solid var(--accent);outline-offset:-2px}
+.selall{display:flex;gap:8px;align-items:center;font-size:var(--fs-s, .85em);color:var(--muted);cursor:pointer;padding:2px 4px}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
 .sheet[hidden]{display:none}
 .sheetcard{width:min(760px,100%);max-height:85vh;overflow:auto}
@@ -480,7 +485,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 
       </div>
       <aside class="col side" aria-label="Your day and tasks">
         <div class="card"><h2 class="ch">Today</h2><div class="list" id="today"></div></div>
-        <div class="card taskcols" style="flex:1;min-height:0"><div class="groupchips" id="groupchips" role="group" aria-label="Show tasks"></div><div class="taskcol"><h2 class="ch" id="urgent-head">Urgent</h2><div class="list" id="tasks"></div></div><div class="taskcol"><h2 class="ch" id="later-head">Later</h2><div class="list" id="later"></div></div><button type="button" class="mailline" id="mailline" hidden></button></div>
+        <div class="card taskcols" style="flex:1;min-height:0"><div class="groupchips" id="groupchips" role="group" aria-label="Show tasks"></div><button type="button" class="chip danger clearsel" id="clearsel" hidden>Clear selected</button><div class="taskcol"><h2 class="ch" id="urgent-head">Urgent</h2><div class="list" id="tasks"></div></div><div class="taskcol"><h2 class="ch" id="later-head">Later</h2><div class="list" id="later"></div></div><button type="button" class="mailline" id="mailline" hidden></button></div>
         <div class="card"><h2 class="ch">Live activity</h2><div class="timeline" id="mini" style="max-height:170px"></div></div>
       </aside>
     </main>
@@ -808,7 +813,7 @@ function renderSide(s) {
     : `<div class="help">${s.calendar ? "Nothing in your calendar." : "No calendar connected yet. Settings → Calendar."}</div>`;
   const who = {actos: "ActOS does it", together: "ActOS prepares", user: "needs you"};
   // 4.2: the row is a div; the title opens the task, the ticks are their own buttons (no buttons inside a button)
-  const card = t => `<div class="item${t.overdue ? " overdue" : ""}" data-id="${t.id}"><button type="button" class="itemmain"><span class="t">${groupBy === "all" ? `<span class="area ${t.area}">${t.area === "work" ? "Work" : "Personal"}</span>` : ""}${esc(t.title)}</span><span class="s">${t.back ? "back " + esc(t.back) + " · " : ""}${t.overdue ? "overdue · " : (t.due ? "due " + esc(t.due) + " · " : "")}${t.minutes} min</span></button><span class="tag">${who[t.who] || ""}</span><span class="ticks"><button type="button" class="tick yes" data-act="done" data-tid="${t.id}" title="Done" aria-label="Done: ${esc(t.title)}">✓</button><button type="button" class="tick no" data-act="drop" data-tid="${t.id}" title="Not needed" aria-label="Not needed: ${esc(t.title)}">✗</button></span></div>`;
+  const card = t => `<div class="item${t.overdue ? " overdue" : ""}${selected.has(t.id) ? " picked" : ""}" data-id="${t.id}"><input type="checkbox" class="sel" data-sel="${t.id}" ${selected.has(t.id) ? "checked" : ""} aria-label="Select: ${esc(t.title)}"><button type="button" class="itemmain"><span class="t">${groupBy === "all" ? `<span class="area ${t.area}">${t.area === "work" ? "Work" : "Personal"}</span>` : ""}${esc(t.title)}</span><span class="s">${t.back ? "back " + esc(t.back) + " · " : ""}${t.overdue ? "overdue · " : (t.due ? "due " + esc(t.due) + " · " : "")}${t.minutes} min</span></button><span class="tag">${who[t.who] || ""}</span><span class="ticks"><button type="button" class="tick yes" data-act="done" data-tid="${t.id}" title="Done" aria-label="Done: ${esc(t.title)}">✓</button><button type="button" class="tick no" data-act="drop" data-tid="${t.id}" title="Not needed" aria-label="Not needed: ${esc(t.title)}">✗</button></span></div>`;
   // 3.9: every task, no limit, in two lists; what you put off with Later stays visible under Later
   // 4.1: Work / Personal: show one, or both in groups. The order is ActOS's live ranking, so it changes as
   // deadlines come closer; tasks glide to their new place.
@@ -824,19 +829,49 @@ function renderSide(s) {
   const LATER_GROUPS = [["past", "Past due"], ["events", "Events over"], ["noaction", "No action needed"], ["putoff", "Put off"], ["dated", "Due later"], ["nodate", "No deadline"]];
   const laterGroups = items => LATER_GROUPS.map(([k, label]) => { const g = items.filter(t => (t.group || "nodate") === k);
       return g.length ? `<div class="grouphead laterhead"><span>${label} · ${g.length}</span><button type="button" class="chip clearg" data-clear="${k}" aria-label="Clear the group ${label}, ${g.length} tasks">Clear</button></div>` + g.map(card).join("") : ""; }).join("");
+  // 6.5: tick several tasks and clear them at once; "Select all" for each list
+  const ids = new Set(shown.map(t => t.id));
+  for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
+  const selAll = (list, items) => items.length ? `<label class="selall"><input type="checkbox" data-selall="${list}" ${items.every(t => selected.has(t.id)) ? "checked" : ""}> Select all</label>` : "";
+  listIds = {urgent: urgent.map(t => t.id), later: later.map(t => t.id)};
   glide(["later", "tasks"], () => {
-    $("later").innerHTML = later.length ? laterGroups(later)
+    $("later").innerHTML = later.length ? selAll("later", later) + laterGroups(later)
       : `<div class="help">Nothing for later. Say “add … to my list”, or press Later on a task.</div>`;
-    $("tasks").innerHTML = urgent.length ? listOf(urgent)
+    $("tasks").innerHTML = urgent.length ? selAll("urgent", urgent) + listOf(urgent)
       : `<div class="help">Nothing urgent right now.</div>`;
   });
+  showClearSelected();
   const counts = {all: (s.tasks || []).length, work: (s.tasks || []).filter(t => t.area === "work").length};
   counts.personal = counts.all - counts.work;
   $("groupchips").innerHTML = [["all", `All ${counts.all}`], ["grouped", "Grouped"], ["work", `Work ${counts.work}`], ["personal", `Personal ${counts.personal}`]]
     .map(([k, l]) => `<button type="button" data-g="${k}" class="${groupBy === k ? "on" : ""}" aria-pressed="${groupBy === k}">${l}</button>`).join("");
 }
 let groupBy = localStorage.getItem("actos-group") || "grouped";
+const selected = new Set();
+let listIds = {urgent: [], later: []};
+function showClearSelected() {
+  const n = selected.size, b = $("clearsel");
+  b.hidden = !n; b.textContent = `Clear selected (${n})`;
+}
+function pick(e) {   // a task's checkbox, or "Select all": returns true when the click was one of them
+  const all = e.target.closest("[data-selall]");
+  if (all) {
+    for (const id of listIds[all.dataset.selall] || []) all.checked ? selected.add(id) : selected.delete(id);
+    renderSide(S); return true;
+  }
+  const one = e.target.closest("[data-sel]");
+  if (one) {
+    const id = +one.dataset.sel; one.checked ? selected.add(id) : selected.delete(id);
+    one.closest(".item")?.classList.toggle("picked", one.checked); showClearSelected(); return true;
+  }
+  return false;
+}
 function glide(ids, change) {   // FLIP: remember where each task was, change the list, then slide from old to new
+  // 6.5: the scroll position of every list (and the boxes around it) is kept, so a refresh or a clear never jumps
+  const scrollers = [];
+  ids.forEach(id => { for (let el = $(id); el && el !== document.body; el = el.parentElement) if (el.scrollTop) scrollers.push([el, el.scrollTop]); });
+  const run = change;
+  change = () => { run(); scrollers.forEach(([el, top]) => { el.scrollTop = top; }); };
   if (reduceMotion.matches) { change(); return; }
   const before = {};
   ids.forEach(id => $(id).querySelectorAll(".item[data-id]").forEach(el => before[el.dataset.id] = el.getBoundingClientRect().top));
@@ -850,6 +885,7 @@ function glide(ids, change) {   // FLIP: remember where each task was, change th
   }));
 }
 $("tasks").onclick = async e => {
+  if (pick(e)) return;
   const tick = e.target.closest("[data-act]");
   if (tick) {   // ✓ done or ✗ not needed, right in the list, with a few seconds to undo
     e.stopPropagation();
@@ -862,6 +898,7 @@ $("tasks").onclick = async e => {
   const b = e.target.closest("[data-id]"); if (b) api("/offer", {task_id: +b.dataset.id});
 };
 $("later").onclick = async e => {
+  if (pick(e)) return;
   const c = e.target.closest("[data-clear]");
   if (!c) return $("tasks").onclick(e);
   e.stopPropagation();
@@ -871,6 +908,14 @@ $("later").onclick = async e => {
     return;
   }
   const r = await api("/tasks/clear_group", {group: c.dataset.clear});
+  showGroupUndo(r.message || "Cleared.");
+};
+$("clearsel").onclick = async () => {   // 6.5: one tap clears every ticked task; Undo brings them all back
+  const ids = [...selected];
+  if (!ids.length) return;
+  document.querySelectorAll(".item.picked").forEach(el => { el.style.opacity = "0.35"; });
+  const r = await api("/tasks/clear", {ids});
+  selected.clear(); showClearSelected();
   showGroupUndo(r.message || "Cleared.");
 };
 function showGroupUndo(text) {

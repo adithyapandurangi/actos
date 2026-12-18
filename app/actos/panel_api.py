@@ -342,6 +342,16 @@ def start(app=None):
             if self.path == "/tasks/clear_group":   # 5.0: clear a whole Later group, with undo
                 ok, msg, ids = app.clear_group(str(body.get("group", "")))
                 return self._send({"ok": ok, "message": msg, "count": len(ids)})
+            if self.path == "/tasks/clear":   # 6.5: the tasks you ticked, all at once, with undo
+                raw = body.get("ids")
+                if not isinstance(raw, list) or len(raw) > 500:
+                    return self._send({"error": "bad request"}, 400)
+                try:
+                    ids = [int(i) for i in raw]
+                except (TypeError, ValueError):
+                    return self._send({"error": "bad request"}, 400)
+                ok, msg, done = app.clear_tasks(ids)
+                return self._send({"ok": ok, "message": msg, "ids": done})
             if self.path == "/tasks/undo_clear":
                 ok, msg = app.undo_clear()
                 return self._send({"ok": ok, "message": msg})
