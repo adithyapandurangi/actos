@@ -111,7 +111,7 @@ READS_OUTSIDE = {"delegate_coding_agent": "a coding agent's report", "read_webpa
                  "list_tasks": "task titles taken from emails", "explain_priority": "task titles taken from emails",
                  "list_workers": "what a worker found", "browser_open": "a web page"}
 GUARDED = {"delegate_coding_agent", "run_command", "write_file", "append_file", "move_file", "delete_file", "undo", "remove_duplicates",
-           "empty_trash", "sort_photos", "click", "fill_field", "type_text", "press_keys", "install_app",
+           "empty_trash", "sort_photos", "click", "click_element", "type_into", "fill_field", "type_text", "press_keys", "install_app",
            "remove_app", "update_system", "power", "open_website", "search_in_browser", "schedule_task",
            "cancel_scheduled", "remember", "forget", "forget_skill", "close_window", "wifi", "bluetooth",
            "complete_task", "dismiss_task", "rate_priority", "focus_mode"}
@@ -1431,7 +1431,7 @@ def guard(name, args):
 
 
 HANDS = threading.Lock()
-HANDS_TOOLS = {"click", "fill_field", "type_text", "press_keys", "see_window", "screen_elements", "look_at_screen", "read_screen_text",
+HANDS_TOOLS = {"click", "fill_field", "type_text", "press_keys", "see_window", "screen_elements", "click_element", "type_into", "scroll", "look_at_screen", "read_screen_text",
                "close_window", "focus_window", "take_screenshot"}
 
 

@@ -341,6 +341,17 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 6.8: acting on the screen
+
+- **click_element:** clicks a button, link, tab or field by its name or by its number from "screen elements". It uses
+  the app's own click first (needs no place on the screen, so it works on Wayland), then the mouse when the place
+  on the screen is known. When a window can't be read at all (games, some video players), ActOS takes a
+  screenshot and the local vision brain finds the spot. The picture stays on this computer.
+- **type_into:** types into a field by name or number; when the field can't be filled directly, ActOS clicks it
+  and types. **scroll:** up or down, 1 to 20 steps.
+- Never pays: a button like "Pay now", "Place order" or "Buy now" is never clicked, also with the older click
+  ability. A card number or IBAN is never typed. Clicking "Send" or "Post" asks first.
+
 ## Version 6.7: reading the window in front
 
 - **New ability "screen elements":** ActOS lists the buttons, fields, links and tabs of the window in front,
