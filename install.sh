@@ -287,7 +287,7 @@ say "Downloading speech recognition model"
 say "Writing settings to /etc/actos/actos.env"
 # Wake phrase "Hey ActOS" (older installs used "Hey Jarvis")
 if [ -f /etc/actos/actos.env ] && ! grep -q '^ACT_WAKE_ENGINE=' /etc/actos/actos.env; then
-  printf 'ACT_WAKE_ENGINE=phrase\nACT_WAKE_PHRASE="okay nova"\n' | sudo tee -a /etc/actos/actos.env >/dev/null
+  printf 'ACT_WAKE_ENGINE=phrase\nACT_WAKE_PHRASE="hey nova"\n' | sudo tee -a /etc/actos/actos.env >/dev/null
 fi
 # 4.8: actos.env names the brain actually in use, so it never points at one that isn't installed
 if [ -z "$SKIP_BRAINS" ] && [ -f /etc/actos/actos.env ] && [ -n "$MODEL" ] && installed "$MODEL" && ! is_large "$MODEL"; then

@@ -106,6 +106,8 @@ Each has a test in tests/test_decisions.py named `test_dNN_...`. A commit that b
 - **D19.** Freefall-style screen control is a core feature, not an extra: ActOS sees the screen and operates
   any app by voice (section 6.2). Freefall's own code isn't used (it is macOS only); the same behaviour is built
   natively. Its rules are the same as everywhere: never pays (D1), asks before sending or deleting (D3).
+- **D20.** The wake phrase is "Hey Nova" (18 Dec 2026). After it, ActOS keeps listening and only goes back to
+  waiting for the wake phrase when the owner has been quiet for more than 20 seconds.
 
 ## 4. Users, platforms and hardware
 
@@ -146,8 +148,8 @@ Each feature has an ID, the expected behaviour (the test of "done"), and its sta
 the same IDs with file, test and the date the owner last confirmed it.
 
 ### 6.1 Voice and hands-free
-- **F-01 Wake phrase.** "Okay Nova" (configurable; "Hey ActOS" also wanted), short beep, then speech. Also in one
-  breath: "Okay Nova, open Firefox". Keeps listening ~10 s after an answer, no wake word needed. *built (7.2:
+- **F-01 Wake phrase.** "Hey Nova" (D20; another phrase can be set in Settings > Voice), short beep, then speech. Also in one
+  breath: "Hey Nova, open Firefox". Keeps listening until 20 s of silence (D20), no wake word needed. *built (7.2:
   one-breath phrase heard from the first piece up to the pause; owner to confirm)*
 - **F-02 Always listening from start** (D7). Banner when the microphone is off. *built*
 - **F-03 Microphone that works on Ubuntu.** Clear speech recognized reliably at normal distance; levels set so
@@ -302,3 +304,5 @@ in the ActOS code (checked at 6.4); 6.6 to 6.9 built the parts natively.
 - 1.1, 18 Dec 2026: Freefall-style control made explicit (section 1, D19, section 6.2, F-30, F-31).
 - 1.1, 18 Dec 2026 (Claude Code): status of F-01, F-20 and F-71 after 7.1 and 7.2. The file lives in the private
   source; the public repository gets the cleaned copy.
+- 1.1, 18 Dec 2026 (Claude Code): the owner's new decision D20 (Hey Nova, listen until 20 s of silence) with its
+  test; D2 now works as written (memory is left out, never blocks); tests/test_decisions.py started.

@@ -131,7 +131,7 @@ def test_falcon_emails_stay_local_even_with_the_cloud(app, monkeypatch):
     monkeypatch.setattr(cloud, "configured", lambda: True)
     monkeypatch.setattr(backlog, "_cloud", lambda a: Cloud())
     app.store.add_task("Reply about the Falcon panel", source="email", source_ref="<h>",
-                       context="From: p@q.org\nSubject: Team call Friday\n\nHariTerra channel geometry")
+                       context="From: p@q.org\nSubject: Team call Friday\n\nFalcon channel geometry")
     backlog._run["stop"] = False
     backlog.sort_all(app)
     assert sent and not any("Falcon" in s for s in sent)

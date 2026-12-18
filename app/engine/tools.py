@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import threading
 import uuid
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -781,7 +782,56 @@ def t_open_app(name):
     if not cmd:
         raise RuntimeError(f"'{name}' is not installed")
     launch(shlex.split(cmd), cmd)
+    if bring_forward(cmd):
+        return f"Opened {cmd}; it is in front"
     return f"Opened {cmd}"
+
+
+def dbus_app_id(cmd):
+    """7.2: the app list id of an app that can be asked to come forward ("DBusActivatable=true"), e.g.
+    org.gnome.TextEditor for gnome-text-editor; None for other apps."""
+    parts = shlex.split(cmd)
+    if not parts:
+        return None
+    if parts[0] == "gio" and len(parts) >= 3 and parts[-1].endswith(".desktop"):
+        entry = Path(parts[-1])
+        try:
+            return entry.stem if re.search(r"^DBusActivatable=true", entry.read_text(errors="replace"), re.M) else None
+        except OSError:
+            return None
+    program = os.path.basename(parts[0])
+    for folder in APP_ENTRY_DIRS:
+        if not folder.is_dir():
+            continue
+        for entry in folder.glob("*.desktop"):
+            try:
+                text = entry.read_text(errors="replace")
+            except OSError:
+                continue
+            m = re.search(r"^Exec=(\S+)", text, re.M)
+            if m and os.path.basename(m.group(1)) == program and re.search(r"^DBusActivatable=true", text, re.M):
+                return entry.stem
+    return None
+
+
+def bring_forward(cmd):
+    """7.2: on Ubuntu, opening an app that is already running doesn't bring its window to the front, so typing
+    went into another window. The app itself is asked to come forward (org.freedesktop.Application.Activate),
+    which GNOME allows. Returns True when that worked."""
+    from .host import IS_WINDOWS
+    app_id = None if IS_WINDOWS or not shutil.which("gdbus") else dbus_app_id(cmd)
+    if not app_id:
+        return False
+    path = "/" + app_id.replace(".", "/").replace("-", "_")
+    try:
+        r = subprocess.run(["gdbus", "call", "--session", "--dest", app_id, "--object-path", path, "--method",
+                            "org.freedesktop.Application.Activate", "{}"], capture_output=True, text=True, timeout=8)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if r.returncode != 0:
+        return False
+    time.sleep(0.8)   # the window takes a moment to come forward before anything is typed
+    return True
 
 
 @tool("open_file", "Show a file on screen with its default app. Relative paths are in the Documents folder.",
@@ -1330,6 +1380,26 @@ def why_confidential(where, text):
     return m
 
 
+def leave_out_confidential(text):
+    """7.2, decision D2: confidential pieces of memory, conversation or results are left out of what goes to the
+    cloud, line by line, instead of keeping the whole request on this computer."""
+    if not text or not CONFIDENTIAL.search(str(text)):
+        return text
+    return "\n".join("(left out: confidential)" if CONFIDENTIAL.search(line) else line for line in str(text).split("\n"))
+
+
+def in_confidential_dir(text):
+    """7.2 (D2): True when text (a tool's arguments) names a path inside one of ACT_CONFIDENTIAL_DIRS."""
+    t = str(text or "")
+    home = os.path.expanduser("~")
+    for d in confidential_dirs():
+        d = d.rstrip("/")
+        short = "~" + d[len(home):] if d.startswith(home) else d
+        if d and (d in t or short in t):
+            return True
+    return False
+
+
 def hide_confidential(text):
     """6.5: the confidential words never appear in the report."""
     CONFIDENTIAL.words()
@@ -1525,9 +1595,12 @@ def run_tool(name, args, records, trusted=False):
         log("RESULT", out.replace("\n", " ")[:160])
         if name in READS_OUTSIDE and not CTX.untrusted:
             CTX.untrusted = READS_OUTSIDE[name]
-        if why_confidential(f"the result of {name}", out) or why_confidential(
-                f"the arguments of {name}", json.dumps(clean, default=str)):
-            CTX.confidential = True   # 4.2: rule 6: from now on this request stays on this computer
+        # 7.2, decision D2: the request stays on this computer when a step names a confidential topic or opens
+        # something in a confidential folder. A result that only mentions one doesn't: before anything goes to
+        # the cloud, its confidential lines are left out (cloud.py, leave_out_confidential).
+        arg_text = json.dumps(clean, default=str, ensure_ascii=False)
+        if why_confidential(f"the arguments of {name}", arg_text) or in_confidential_dir(arg_text):
+            CTX.confidential = True
         LEDGER.write("tool", tool=name, args=clean, ok=True, result=out)
         entry = {"tool": name, "args": clean, "ok": True, "result": str(out)[:600]}
         records.append(entry)

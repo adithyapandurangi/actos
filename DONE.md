@@ -1,6 +1,6 @@
 # DONE.md: what was done from TASKS.md
 
-All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.2) and pushed.
+All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.3) and pushed.
 
 Written by Claude Code while the owner was asleep (18 to 19 Dec 2026). Each task is one commit in the public
 repository; the commit body says why, which files, and the test counts.
@@ -99,3 +99,16 @@ it is now checked right before acting.
 - Section 8: the README sentences "stays off, even after a restart" and "asks before installing apps" fixed (D3, D7).
 - Not built yet, waiting for TASKS.md (section 0.3): tests/test_decisions.py (one test per D1 to D19),
   FEATURES.md, the dev/ stages, and F-30 (Freefall-style live mode).
+
+## Version 7.3 (owner's words, 18 Dec afternoon)
+
+- "make the wake word hey nova", "listen at least 20 30 seconds", "only stop when i pause talking for more than 20
+  seconds": decision D20 in the spec, default wake phrase "hey nova", follow_up_seconds at least 20 (25 by default),
+  also right after the wake phrase. Laptop: ACT_WAKE_PHRASE="hey nova", ACT_FOLLOW_UP=25.
+- "relax on the rules except for the four": D2 as written. Memory, conversation and results no longer block; their
+  confidential lines are left out. Only the request naming a topic, or a step's arguments naming one or a path in
+  ACT_CONFIDENTIAL_DIRS, keeps it local. Three old tests changed to this decision (test_v42_security.py).
+  Open question for the owner: ACT_CONFIDENTIAL_WORDS holds 2 topics, the owner speaks of four.
+- "hello" didn't land: the text editor was already open and stayed behind. open_app now asks the app to come forward
+  (org.freedesktop.Application.Activate, allowed by GNOME; org.gnome.Shell.FocusApp is refused). Rule: ctrl+n
+  before typing, so the owner's own open document (one was in front) is never changed.

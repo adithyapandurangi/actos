@@ -109,6 +109,16 @@ def _guard_desktop_notices():
 _guard_desktop_notices()
 
 
+# 7.2: no test may bring a real window to the front (t_open_app asks the app through D-Bus).
+def _guard_real_windows():
+    from engine import tools
+    tools._real_bring_forward = tools.bring_forward   # test_v71 checks the real one with a fake gdbus
+    tools.bring_forward = lambda cmd: False
+
+
+_guard_real_windows()
+
+
 @pytest.fixture(autouse=True)
 def _name_the_running_test(request):
     _CURRENT["test"] = request.node.nodeid
