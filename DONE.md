@@ -76,3 +76,6 @@ it is now checked right before acting.
   peak -9.4 dBFS, no clipping, room -64.5 dBFS.
 - "Okay Nova" was heard as "Open over" and "Okay, no word". The wake recognizer is now primed with the phrase itself;
   tested on 40 kept recordings and 45 noise clips: 2 of 2 wakes, 0 false wakes. tests/test_v71.py (3 tests).
+- Desktop notices "New task from email: Pay invoice 42 (from Anna Weber)", "Reply to Matt about the work plan" and
+  "Contact the broker about the balance" were made-up test emails: the email tests ran the real notify-send, two
+  pops per publish (source and public suites). tests/conftest.py now replaces notify_desktop for the whole run.
