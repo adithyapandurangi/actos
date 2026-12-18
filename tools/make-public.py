@@ -57,7 +57,9 @@ def read_words(path):
 
 def replace_all(text, pairs):
     for old, new in pairs:
-        text = re.sub(rf"(?<![A-Za-z]){re.escape(old)}(?![A-Za-z])", lambda m, n=new: n, text)
+        # 7.3: a word right after an escape like \n in code ("a\nWord") counts as a whole word too
+        # and its plural or "'s" ("Words", "words_ports" in a test name) as well
+        text = re.sub(rf"(?:(?<![A-Za-z])|(?<=\\[nrt])){re.escape(old)}(s?)(?![A-Za-z])", lambda m, n=new: n + m.group(1), text)
     return text
 
 
@@ -107,7 +109,8 @@ def build(dest, pairs):
 
 def scan(dest, pairs, extra):
     words = sorted({old for old, _ in pairs} | set(extra), key=str.lower)
-    word_rx = re.compile("(?<![A-Za-z])(?:" + "|".join(re.escape(w) for w in words) + ")(?![A-Za-z])", re.I) if words else None
+    word_rx = re.compile(r"(?:(?<![A-Za-z])|(?<=\\[nrt]))(?:" + "|".join(re.escape(w) for w in words) + ")s?(?![A-Za-z])",
+                         re.I) if words else None
     found, emails, urls = [], {}, {}
     for f in sorted(dest.rglob("*")):
         if not f.is_file() or ".git" in f.relative_to(dest).parts:

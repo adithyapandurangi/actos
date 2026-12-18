@@ -97,6 +97,7 @@ def test_writing_in_an_app_types_into_it():
     from engine import brain as B
     rule = next(r for r in B.EXTRA_ACT_RULES if "write in an app" in r)
     assert "type_text" in rule and "write_file only when the user asks for a file" in rule
+    assert "ctrl+n" in rule and "never type into a document that is already open" in rule
 
 
 def _breath(phrase_s=0.8, pause_s=0.3, cmd_s=2.5):
@@ -131,3 +132,57 @@ def test_one_breath_wake_needs_the_phrase_and_enough_speech():
     w.transcribe = lambda a, primed=True: "Okay Nova."
     assert w.head_wake(_breath(0.3, 0.1, 0.5), "Okay.") == (False, "")      # under 1.6 s: not checked
     assert w.head_wake(None, "") == (False, "")
+
+
+
+def test_an_app_that_is_running_is_brought_to_the_front(tmp_path, monkeypatch):
+    """7.2: "open the text editor" when it was already open left it behind; "hello" was typed elsewhere."""
+    from engine import tools as T
+    entry = tmp_path / "org.example.Editor.desktop"
+    entry.write_text("[Desktop Entry]\nName=Editor\nExec=example-editor %U\nDBusActivatable=true\n")
+    (tmp_path / "plain.desktop").write_text("[Desktop Entry]\nName=Plain\nExec=plain-app\n")
+    monkeypatch.setattr(T, "APP_ENTRY_DIRS", [tmp_path])
+    assert T.dbus_app_id("example-editor") == "org.example.Editor"
+    assert T.dbus_app_id("/usr/bin/example-editor --new") == "org.example.Editor"
+    assert T.dbus_app_id("plain-app") is None
+    assert T.dbus_app_id(f"gio launch {entry}") == "org.example.Editor"
+    calls = []
+    monkeypatch.setattr(T.shutil, "which", lambda c: "/usr/bin/" + c)
+    monkeypatch.setattr(T.time, "sleep", lambda s: None)
+    monkeypatch.setattr(T.subprocess, "run", lambda args, **k: calls.append(args) or type("R", (), {"returncode": 0})())
+    bring = T._real_bring_forward
+    assert bring("example-editor") is True
+    assert calls[-1][:2] == ["gdbus", "call"] and "org.example.Editor" in calls[-1] and "/org/example/Editor" in calls[-1]
+    assert bring("plain-app") is False
+
+
+def test_open_app_says_when_the_window_is_in_front(monkeypatch):
+    from engine import tools as T
+    monkeypatch.setattr(T, "app_command", lambda name: "example-editor")
+    monkeypatch.setattr(T, "launch", lambda cmd, what: None)
+    monkeypatch.setattr(T, "bring_forward", lambda cmd: True)
+    assert T.t_open_app("editor") == "Opened example-editor; it is in front"
+    monkeypatch.setattr(T, "bring_forward", lambda cmd: False)
+    assert T.t_open_app("editor") == "Opened example-editor"
+
+
+def test_d2_only_the_request_or_a_confidential_folder_keeps_a_request_local(monkeypatch):
+    """Decision D2 (7.2): memory, conversation and results that mention a topic never block; they are left out."""
+    from engine import tools as T
+    from engine.tools import CTX
+    assert T.leave_out_confidential("plan the week\nFalcon panel notes\ncall mum") == \
+        "plan the week\n(left out: confidential)\ncall mum"
+    assert T.leave_out_confidential("nothing secret") == "nothing secret"
+    monkeypatch.setenv("ACT_CONFIDENTIAL_DIRS", "~/.falcon-studio, /srv/secret")
+    assert T.in_confidential_dir('{"path": "~/.falcon-studio/runs/a.json"}')
+    assert T.in_confidential_dir('{"path": "/srv/secret/x"}') and not T.in_confidential_dir('{"path": "~/Documents/a.txt"}')
+    T.tool("_d2_reader", "test", {"path": T.S("path")})(lambda path="": "a line about Falcon")
+    try:
+        CTX.confidential = False
+        T.run_tool("_d2_reader", {"path": "~/Documents/a.txt"}, [])
+        assert CTX.confidential is False          # the result only mentions it
+        T.run_tool("_d2_reader", {"path": "~/.falcon-studio/a.txt"}, [])
+        assert CTX.confidential is True           # a confidential folder was opened
+    finally:
+        T.REGISTRY.pop("_d2_reader", None)
+        CTX.confidential = False

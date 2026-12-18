@@ -714,7 +714,9 @@ def voice_mode():
             reply = None
             if mic.paused:  # not listening: answers come by typing or tapping
                 return
-            wait = 9 if app.pending else (CFG["follow_up_seconds"] if first_reply or others else 8)
+            # D20 (7.2): right after the wake phrase and after every answer, listening goes on until the owner has
+            # been quiet for more than 20 s (a question that waits for yes or no keeps its short wait)
+            wait = 9 if app.pending else CFG["follow_up_seconds"]
             app.activity = "listening"
             audio = record_utterance(mic, wait_for_speech=wait, cancel=app.wakeup, since=since)
             since = None

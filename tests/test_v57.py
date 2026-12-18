@@ -175,7 +175,9 @@ def test_make_public_replaces_words_and_finds_leftovers(tmp_path):
     spec.loader.exec_module(mp)
     pairs = [("Zorbatron", "Falcon"), ("Quillby", "Sam")]
     assert mp.replace_all("Quillby opened Zorbatron Studio", pairs) == "Sam opened Falcon Studio"
-    assert mp.replace_all("Quillbys", pairs) == "Quillbys"   # whole words only
+    assert mp.replace_all("Quillbyx", pairs) == "Quillbyx"   # whole words only
+    assert mp.replace_all("Quillbys", pairs) == "Sams"       # 7.3: a plural is replaced too
+    assert mp.replace_all("a\\nQuillby", pairs) == "a\\nSam"  # 7.3: also right after \\n in code
 
 
 @source_only

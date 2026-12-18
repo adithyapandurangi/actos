@@ -787,17 +787,24 @@ def test_secret_files_are_created_private(tmp_path, monkeypatch):
 
 # ------------------------------------------------------------------ second review
 def test_cloud_prompt_is_checked_right_before_sending(monkeypatch):
+    """7.2 (D2): the request naming a topic keeps it local; a tool result that mentions one is only left out."""
     b = cloud.CloudBrain()
     monkeypatch.setattr(b, "_providers", lambda: pytest.fail("must not reach a provider"))
-    for messages in ([{"role": "system", "content": "x"}, {"role": "user", "content": "check the Fal-con panel depth"}],
-                     [{"role": "user", "content": "hi"}, {"role": "tool", "content": "file /home/n/falcon_studio/run1"}]):
-        CTX.confidential = False
-        with pytest.raises(cloud.Confidential):
-            b._chat(messages)
+    CTX.confidential = False
+    with pytest.raises(cloud.Confidential):
+        b._chat([{"role": "system", "content": "x"}, {"role": "user", "content": "check the Fal-con panel depth"}])
     assert CTX.confidential is True
+    CTX.confidential = False
+    sent = []
+    monkeypatch.setattr(b, "_providers", lambda: [{"name": "x", "format": "openai", "url": "u", "key": "k", "models": ["m"]}])
+    monkeypatch.setattr(b, "_model", lambda p: "m")
+    monkeypatch.setattr(b, "_post", lambda p, path, body, headers: sent.append(body) or {"choices": [{"message": {"content": "ok"}}]})
+    b._chat([{"role": "user", "content": "hi"}, {"role": "tool", "content": "file /home/n/falcon_studio/run1\nother line"}])
+    assert sent and "falcon" not in json.dumps(sent).lower() and "other line" in json.dumps(sent)
+    assert "(left out: confidential)" in sent[0]["messages"][1]["content"] and CTX.confidential is False
 
 
-def test_cloud_loop_stops_when_a_tool_turns_up_falcon_material(monkeypatch):
+def test_cloud_loop_leaves_out_a_result_that_mentions_falcon(monkeypatch):
     b = cloud.CloudBrain()
     sent = []
     monkeypatch.setattr(b, "_providers", lambda: [{"name": "x", "format": "openai", "url": "u", "key": "k", "models": ["m"]}])
@@ -811,17 +818,16 @@ def test_cloud_loop_stops_when_a_tool_turns_up_falcon_material(monkeypatch):
     monkeypatch.setattr(cloud, "run_tool", lambda name, args, records: ("result from ~/falcon-studio/runs", False))
     CTX.learning = None
     CTX.confidential = False
-    with pytest.raises(cloud.Confidential):
-        b.ask("do the thing")
-    assert len(sent) == 1       # the second step, with that result in it, is never sent
+    b.ask("do the thing")     # 7.2 (D2): the result's confidential line is left out; the loop goes on
+    assert len(sent) >= 2 and "falcon" not in json.dumps(sent[1:]).lower()
 
 
-def test_memory_hits_and_their_source_paths_count(monkeypatch):
+def test_memory_hits_never_block_a_request(monkeypatch):
     h, sent = hybrid(monkeypatch)
     CTX.conversation = None
     CTX.rag = type("R", (), {"search": lambda s, q, k=6, kinds=None: [("some text", {"source": "/home/n/Documents/Falcon-Studio/a.pdf"}, 0.9)]})()
     try:
-        assert h.confidential("plan my week") is True
+        assert h.confidential("plan my week") is False      # 7.2 (D2): left out when sent, never blocking
     finally:
         CTX.rag = None
 

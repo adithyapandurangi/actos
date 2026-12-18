@@ -269,7 +269,11 @@ class CloudBrain:
 
     def _chat(self, messages, tools=None):
         """One step with the first provider that answers; on a limit, the next one takes over."""
-        from .tools import why_confidential   # 4.2: the whole prompt is checked right before it is sent, every step
+        from .tools import leave_out_confidential, why_confidential
+        # 7.2, decision D2: confidential lines of memory, conversation and results are left out; what still holds a
+        # confidential word after that (the request itself, a step's arguments) keeps the request on this computer.
+        messages = [{**m, "content": leave_out_confidential(m["content"])}
+                    if m.get("role") != "user" and isinstance(m.get("content"), str) else m for m in messages]
         if CTX.confidential or why_confidential("the prompt for the cloud brain",
                                                 json.dumps(messages, default=str, ensure_ascii=False)):
             CTX.confidential = True
@@ -448,23 +452,12 @@ class HybridBrain:
         return self.cloud.ask(text, stop, rules="\n".join(f"- {r}" for r in EXTRA_ACT_RULES))
 
     def confidential(self, text):
-        """Rule 6: one check for everything that would be sent: the request, the conversation, what the last steps
-        found, remembered facts, and anything a tool touched in this request (also paths with a confidential name)."""
-        from .tools import RECENT_RESULTS, why_confidential
-        if CTX.confidential or why_confidential("the request", text):
-            return True
-        parts = [("what the last steps found", r) for r in RECENT_RESULTS]
-        try:
-            parts += [("the conversation", m["text"]) for m in (CTX.conversation() if CTX.conversation else [])[-10:]]
-            parts += [("remembered facts", f) for f in CTX.memory.relevant(text or "")]
-            if CTX.rag is not None:   # what memory would bring up, with the files it came from
-                for t_, meta, sim in CTX.rag.search(text or "", k=6):
-                    if sim >= 0.3:
-                        parts += [("memory search", t_),
-                                  ("a remembered file", " ".join(str(v) for v in (meta or {}).values()))]
-        except Exception:
-            pass
-        return any(why_confidential(where, str(p)) for where, p in parts)
+        """Rule 5 / decision D2: True when this request must stay on this computer."""
+        # 7.2, decision D2: only the request itself (or a step that already touched a confidential topic or folder)
+        # keeps a request on this computer. Memory, conversation and earlier results that mention a topic never
+        # block it: those lines are left out of what is sent (_chat, leave_out_confidential).
+        from .tools import why_confidential
+        return bool(CTX.confidential or why_confidential("the request", text))
 
     def cloud_blocked(self, text):
         if self.confidential(text):

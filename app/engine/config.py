@@ -23,6 +23,8 @@ MODELS = OS_DIR / "models"
 DATA = Path(env("DATA", str(HOME / ".actos")))
 
 
+LISTEN_AT_LEAST = 20.0   # D20: seconds of silence before ActOS stops listening after the wake phrase
+
 CFG = {
     "input": _env("INPUT", "voice"),                      # voice or text
     "brain": _env("BRAIN", "local"),                      # local or claude
@@ -42,7 +44,7 @@ CFG = {
     "wake_word": _env("WAKE_WORD", "hey_jarvis"),
     "wake_threshold": float(_env("WAKE_THRESHOLD", "0.5")),
     "wake_engine": _env("WAKE_ENGINE", "phrase"),      # phrase (say any name, e.g. "Hey ActOS") or openwakeword
-    "wake_phrase": _env("WAKE_PHRASE", "okay nova"),   # 3.9: "Hey ActOS" was rarely recognized (0 of 12 in tests)
+    "wake_phrase": _env("WAKE_PHRASE", "hey nova"),     # 7.2: the owner's choice (was "okay nova")   # 3.9: "Hey ActOS" was rarely recognized (0 of 12 in tests)
     "wake_model": _env("WAKE_MODEL", "tiny.en"),       # small, fast speech recognizer used only for the wake phrase
     "whisper_size": _env("WHISPER", "small"),
     "tts": _env("TTS", "kokoro"),  # kokoro (natural, English) or piper
@@ -53,7 +55,8 @@ CFG = {
     "voice_en": _env("VOICE_EN", str(MODELS / "piper/en_US-lessac-medium.onnx")),
     "voice_de": _env("VOICE_DE", str(MODELS / "piper/de_DE-thorsten-medium.onnx")),
     "listen_mode": _env("LISTEN_MODE", "wake"),   # 3.9: "wake" (Hey ActOS) or "always" (only Sam's voice, no wake word)
-    "follow_up_seconds": float(_env("FOLLOW_UP", "10")),   # 3.6: more time to go on talking without the wake word
+    # 7.2, decision D20: after the wake phrase ActOS keeps listening until the owner is quiet for more than 20 s
+    "follow_up_seconds": max(LISTEN_AT_LEAST, float(_env("FOLLOW_UP", "25"))),
     # 4.2 memory guard (the laptop froze with 3 GB free; a 4B brain had grown to 9 GB)
     # 5.8: how long a brain stays in memory after its last use. Short frees RAM sooner; the next answer then waits a
     # few seconds while the brain loads again.

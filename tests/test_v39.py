@@ -364,9 +364,10 @@ def test_the_wake_phrase_setting_is_checked(monkeypatch, tmp_path):
 
 
 def test_okay_nova_is_the_default():
+    """7.2: the owner chose "Hey Nova" (test_decisions.py); "Okay Nova" still works when set."""
     from engine import config
     import os
-    assert os.environ.get("ACT_WAKE_PHRASE") or config.CFG["wake_phrase"] == "okay nova"
+    assert os.environ.get("ACT_WAKE_PHRASE") or config.CFG["wake_phrase"] == "hey nova"
 
 
 # ------------------------------------------------------------------ hearing fixes after Sam's morning log (3.9)

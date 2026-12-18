@@ -341,6 +341,19 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 7.3: "Hey Nova", listening until you stop, typing in the right window
+
+- **The wake phrase is "Hey Nova"** (the owner's choice). Another phrase can still be set in Settings > Voice.
+- **ActOS keeps listening after the wake phrase** until you have been quiet for more than 20 seconds (it waits up to
+  25 seconds for each next sentence). Before, it stopped after 6 to 10 seconds.
+- **Typing goes into the app you asked for.** "Open the text editor and write hello" typed into another window:
+  on Ubuntu, opening an app that is already running doesn't bring it to the front. ActOS now asks the app itself to
+  come forward, and opens a new empty document (Ctrl+N) before typing, so a document you have open is never changed.
+- **Confidential means only your confidential topics.** A remembered file or an old conversation that mentions one
+  no longer keeps every request off the cloud brain; those lines are left out of what is sent. A request stays on
+  this computer only when you name a topic or a step opens one of their folders.
+- tests/test_decisions.py: one test per owner decision, starting with D2 and D20.
+
 ## Version 7.2: "Okay Nova, do this" in one breath, and the cloud brain is used again
 
 - **The wake phrase and the command in one breath.** The small wake recognizer often wrote only the command

@@ -987,8 +987,9 @@ engine_brain.EXTRA_ACT_RULES += [
     "To use an app: screen_elements (or see_window) lists its buttons and fields, then click or fill_field; type_text and press_keys work everywhere.",
     "When the user asks about the screen or something they see, use look_at_screen.",
     # 7.1: "open the text editor and write hello" saved a file in Documents and said it wrote in the editor
-    "To write in an app the user named (\"open the text editor and write hello\"): open_app, then type_text into "
-    "it. Use write_file only when the user asks for a file. Say what you really did.",
+    "To write in an app the user named (\"open the text editor and write hello\"): open_app, then press_keys "
+    "ctrl+n for a new empty document (never type into a document that is already open unless the user names "
+    "it), then type_text. Use write_file only when the user asks for a file. Say what you really did.",
     "For any arithmetic, use calculate: never compute numbers yourself. To answer from the web while the user "
     "watches, use search_in_browser.",
 ]

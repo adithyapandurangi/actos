@@ -63,7 +63,7 @@ def test_the_log_is_trimmed_in_place_so_actos_keeps_writing_into_it(tmp_path):
     assert not (tmp_path / "actos.log.tmp").exists()
 
 
-def test_the_phone_https_port_is_outside_hariterras_ports(monkeypatch):
+def test_the_phone_https_port_is_outside_falcons_ports(monkeypatch):
     monkeypatch.setenv("ACT_PANEL_PORT", "8765")
     assert phone.remote_port() == 8766
     hts = (Path.home() / "Downloads" / "falcon-studio" / "studio" / "config.py")
