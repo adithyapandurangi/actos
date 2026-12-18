@@ -51,7 +51,7 @@ ActOS asks once per task, and a spoken "yes" is enough. Everything else in that 
 
 ## Stop listening
 
-The **Stop listening** button (or "Hey ActOS, stop listening") closes the microphone completely, so Ubuntu's microphone indicator goes off too. It stays off, even after a restart, until you tap **Start listening**. Meanwhile typing, tapping and the Talk button still work; the Talk button opens the microphone just for that one request. To keep ActOS from making suggestions instead, say "quiet for an hour".
+The **Stop listening** button (or "Hey ActOS, stop listening") closes the microphone completely, so Ubuntu's microphone indicator goes off too. It stays off until you tap **Start listening**; every start of ActOS listens again. Only you turn it off: ActOS never does it by itself. Meanwhile typing, tapping and the Talk button still work; the Talk button opens the microphone just for that one request. To keep ActOS from making suggestions instead, say "quiet for an hour".
 
 ## Uploading files
 
@@ -112,7 +112,7 @@ Everything is saved on the laptop in `~/.actos/settings.json`, readable only by 
 - **Your tasks:** everything below (email, calendar, letters, priorities), plus files, documents, disk cleanup and photo sorting.
 - **Multi-step tasks:** "Find the cheapest train to Berlin tomorrow and add it to my tasks."
 
-ActOS asks before anything risky: installing or removing apps, updates, restarting, deleting files, and running admin commands.
+ActOS does everything else without asking, including installing apps and updates. It asks only before deleting or removing something, opening an unsafe site or downloading a program from an unknown source, anything about payment, shutting down or restarting, and sending or posting something in your name. It never pays.
 
 ## The cloud brain (optional, free)
 
@@ -353,6 +353,9 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
   confidential word.
 - **Writing in an app types into it.** "Open the text editor and write hello" saved a file in Documents and said it
   wrote in the editor. A new rule: open the app, then type into it; write a file only when asked for one.
+- **README matches the spec.** "Stop listening" no longer says it lasts after a restart, and the list of when
+  ActOS asks now matches the ask policy (it doesn't ask before installing).
+- **ACTOS-SPEC.md** is the specification; CLAUDE.md points to it first.
 
 ## Version 7.1: "Okay Nova" heard on a real voice, microphone at 80 %
 

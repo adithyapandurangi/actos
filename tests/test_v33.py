@@ -40,7 +40,7 @@ def test_quick_commands_use_the_fast_brain(two):
 
 
 def test_tasks_that_need_thinking_use_the_large_brain(two):
-    two.ask("write a short email to Satyam about the CFD results")
+    two.ask("write a short email to a colleague about the CFD results")
     assert two.large_llm.calls and "write a short email" in two.large_llm.calls[-1]
     assert two.llm is two.fast_llm            # back to fast afterwards
 

@@ -1,6 +1,6 @@
 # ACTOS-SPEC.md: the ActOS specification
 
-Version 1.0, 18 Dec 2026. Owner: Naga. Written by Claude (the owner's guide) from every ActOS conversation since
+Version 1.1, 18 Dec 2026. Owner: Sam. Written by Claude (the owner's guide) from every ActOS conversation since
 22 Oct 2026, the owner's decisions, and the code at version 7.0.
 
 This is the single source of truth for what ActOS is and must do. Code, tests, README, CLAUDE.md, FEATURES.md and
@@ -37,14 +37,17 @@ Three ideas make it different from Siri, Copilot and the rest:
 
 1. **Proactive, not only obedient.** It collects tasks from email, letters, documents, the calendar and what the
    owner says, decides what matters most now (deadlines against free time), explains why, and asks at good moments.
-2. **Full control of the computer, by voice.** Not an app that answers questions. A lead agent that operates the
+2. **Full control of the computer, by voice, Freefall-style.** The model is Freefall (the open-source answer to
+   OpenAI's Skydive): you talk, and the assistant looks at the screen, moves the mouse, clicks and types for you,
+   in any app. Freefall itself is made for the Mac, so ActOS builds the same ability from its own parts for
+   Ubuntu (and later Windows). Not an app that answers questions. A lead agent that operates the
    whole machine, as far as the owner has given access, and creates small agents (workers) for repeated jobs.
 3. **Trust by design.** It never pays. It asks only when something can't be undone or goes out in the owner's name.
    Every step is shown and logged. Confidential projects never leave the computer.
 
 Long-term direction (not to build until the owner asks): ActOS as the lead agent that routes work to other AI
 agents with shared memory and a shared task list (the "Roma 2.0" idea), and as the driver of the owner's other
-tools, first **HariTerra Studio** (design, CFD and virtual twin for the HariTerra panel).
+tools, first **Falcon Studio** (design, CFD and virtual twin for the Falcon panel).
 
 ## 2. Principles
 
@@ -97,9 +100,12 @@ Each has a test in tests/test_decisions.py named `test_dNN_...`. A commit that b
 - **D15.** Asks happen once per task, by voice, and the answer is remembered for that task only. ActOS learns from
   accepted and rejected suggestions what matters, and doesn't repeat what the owner has turned down.
 - **D16.** Speech is short: the task, its deadline and one question, or one sentence on what was done.
-- **D17.** HariTerra Studio material is confidential (D2) and never goes to a cloud brain or cloud agent.
+- **D17.** Falcon Studio material is confidential (D2) and never goes to a cloud brain or cloud agent.
 - **D18.** Claude Code builds only what TASKS.md asks, one commit per task, and pushes every change to the
   owner's `actos` GitHub repository (a cleaned public copy).
+- **D19.** Freefall-style screen control is a core feature, not an extra: ActOS sees the screen and operates
+  any app by voice (section 6.2). Freefall's own code isn't used (it is macOS only); the same behaviour is built
+  natively. Its rules are the same as everywhere: never pays (D1), asks before sending or deleting (D3).
 
 ## 4. Users, platforms and hardware
 
@@ -141,7 +147,8 @@ the same IDs with file, test and the date the owner last confirmed it.
 
 ### 6.1 Voice and hands-free
 - **F-01 Wake phrase.** "Okay Nova" (configurable; "Hey ActOS" also wanted), short beep, then speech. Also in one
-  breath: "Okay Nova, open Firefox". Keeps listening ~10 s after an answer, no wake word needed. *built*
+  breath: "Okay Nova, open Firefox". Keeps listening ~10 s after an answer, no wake word needed. *built (7.2:
+  one-breath phrase heard from the first piece up to the pause; owner to confirm)*
 - **F-02 Always listening from start** (D7). Banner when the microphone is off. *built*
 - **F-03 Microphone that works on Ubuntu.** Clear speech recognized reliably at normal distance; levels set so
   speech doesn't distort; a live meter; a room check at start that detects a dead or muted microphone; missed
@@ -155,11 +162,22 @@ the same IDs with file, test and the date the owner last confirmed it.
 - **F-10 Hindi and Spanish speech.** *built*
 - **F-11 Noise reduction** and background voices filtered. *built*
 
-### 6.2 Seeing and controlling the computer
-- **F-20 See the screen** through Ubuntu's screenshot permission. *built, owner to allow once*
+### 6.2 Seeing and controlling the computer (Freefall-style, D19)
+
+The goal: the owner says what he wants done on the screen, and ActOS does it like Freefall does on a Mac, looking,
+moving the mouse, clicking and typing, while showing and saying briefly what it is doing. Note: Freefall was never
+in the ActOS code (checked at 6.4); 6.6 to 6.9 built the parts natively.
+
+- **F-20 See the screen** through Ubuntu's screenshot permission. *works (owner allowed it, 18 Dec 14:44)*
 - **F-21 Read window controls** (accessibility tree) with positions. *built*
 - **F-22 Click, type, scroll, press keys** in any app (ydotool), with a local vision fallback. *built*
 - **F-23 Do it on screen:** "open the text editor and write hello", look, act, check, up to 20 steps. *built*
+- **F-30 Freefall-style live mode.** While ActOS works on the screen: a visible marker shows where it is about to
+  click, a short line says what it is doing, the owner can talk at any time ("no, the other one", "stop", "scroll
+  down") and ActOS adjusts mid-task without the wake phrase. Works in any app, including the browser and
+  Falcon Studio. *open*
+- **F-31 Screen control end to end on the laptop:** "open the text editor and write hello", "search Firefox for X
+  and read me the first result", "click Send" (asks first, D3). *built, not yet confirmed by the owner*
 - **F-24 Browser:** open sites, search, read results and answer, type into fields, downloads land in Downloads under
   their real name and never overwrite. *built*
 - **F-25 Apps:** open, close, switch; calculator and other apps operated by voice. *works*
@@ -201,7 +219,8 @@ the same IDs with file, test and the date the owner last confirmed it.
 - **F-70 Local brain** through Ollama: a fast model for quick commands and a large one (10 to 12 GB is fine) for
   thinking, chosen by the task, keeping context; unused models cleaned up after asking once. *built*
 - **F-71 Free cloud brains** (Groq, Gemini, OpenRouter; paid Claude key optional), local first or cloud first,
-  "Using the cloud" said aloud, confidential rule D2. *broken: blocks harmless requests (TASKS 7.1 task 1b)*
+  "Using the cloud" said aloud, confidential rule D2. *built (7.2: a rule sent with every request held a
+  confidential word, so every request stayed local; fixed and tested; owner to confirm)*
 - **F-72 Fast path before the brain** (P3): fixed phrases in English, Hindi and Spanish run tools directly. *open*
 
 ### 6.7 Agents
@@ -217,7 +236,7 @@ the same IDs with file, test and the date the owner last confirmed it.
 - **F-91 MCP server:** `actos mcp` lets Claude Code and the Claude app use ActOS (7 tools). *built*
 - **F-92 Phone page** on the same Wi-Fi with a 6-digit pairing code; brain stays on the computer. *works*
 - **F-93 Tasks on the phone through GitHub** (encrypted). *built*
-- **F-94 Tools from installed apps** (`actos_tools.json`), first HariTerra Studio: "run the full CFD" by voice. *open*
+- **F-94 Tools from installed apps** (`actos_tools.json`), first Falcon Studio: "run the full CFD" by voice. *open*
 
 ### 6.9 Updates and maintenance
 - **F-100 Updates** (D14): found by themselves, signed, Install button works, version shown in About. *works*
@@ -273,10 +292,13 @@ the same IDs with file, test and the date the owner last confirmed it.
 - Rust / Tauri / polaris-ai rewrite (section 5).
 - ISO image with ActOS built in.
 - A third free cloud brain, and a note when a rate-limited one is back.
-- HariTerra: CAD by prompt (CadQuery), CFD runs with OpenFOAM prepared and queued, virtual twin later; CFD first and
-  verified before the twin. Satyam validates CFD cases.
+- Falcon: CAD by prompt (CadQuery), CFD runs with OpenFOAM prepared and queued, virtual twin later; CFD first and
+  verified before the twin. a colleague validates CFD cases.
 - ArtOS (a creative "make a dog, make it roll over" assistant): parked idea.
 
 ## 11. Change log
 
 - 1.0, 18 Dec 2026: first version, from all conversations and the 7.0 code.
+- 1.1, 18 Dec 2026: Freefall-style control made explicit (section 1, D19, section 6.2, F-30, F-31).
+- 1.1, 18 Dec 2026 (Claude Code): status of F-01, F-20 and F-71 after 7.1 and 7.2. The file lives in the private
+  source; the public repository gets the cleaned copy.
