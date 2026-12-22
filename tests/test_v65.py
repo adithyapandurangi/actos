@@ -542,7 +542,7 @@ def test_in_the_window_ticked_tasks_clear_at_once_and_the_list_keeps_its_place(t
             return route.fulfill(body=json.dumps(state), content_type="application/json")
         if req.method == "POST":
             posts.append((url.split(":9911")[1], json.loads(req.post_data or "{}")))
-            return route.fulfill(body=json.dumps({"ok": True, "message": "Cleared 2 tasks."}), content_type="application/json")
+            return route.fulfill(body=json.dumps({"ok": True, "message": "Cleared 2 tasks.", "ids": [3, 5]}), content_type="application/json")
         return route.fulfill(body="{}", content_type="application/json")
     with sync_playwright() as p:
         try:
@@ -555,10 +555,10 @@ def test_in_the_window_ticked_tasks_clear_at_once_and_the_list_keeps_its_place(t
         pg.evaluate("localStorage.setItem('actos-group', 'all')")
         pg.reload()
         pg.wait_for_selector("#tasks .item")
-        assert pg.is_hidden("#clearsel")
+        assert pg.is_hidden('[data-del="urgent"]')     # 7.4: the button moved to the title's line
         pg.click('[data-sel="3"]')
         pg.click('[data-sel="5"]')
-        assert pg.inner_text("#clearsel") == "Clear selected (2)"
+        assert pg.inner_text('[data-del="urgent"]') == "Delete 2"
         scroller = pg.evaluate_handle("""() => { let el = document.getElementById('tasks');
             while (el && el.scrollHeight <= el.clientHeight + 1) el = el.parentElement; return el; }""")
         pg.evaluate("el => { el.scrollTop = 300; }", scroller)
@@ -569,15 +569,15 @@ def test_in_the_window_ticked_tasks_clear_at_once_and_the_list_keeps_its_place(t
         pg.wait_for_timeout(1300)
         assert pg.evaluate("el => el.scrollTop", scroller) == top          # the list didn't jump
         assert pg.is_checked('[data-sel="3"]')                             # the ticks survive a refresh
-        pg.click("#clearsel")
+        pg.click('[data-del="urgent"]')
         pg.wait_for_timeout(300)
         assert ("/tasks/clear", {"ids": [3, 5]}) in posts
-        assert "Cleared 2 tasks." in pg.inner_text("#undobar")
+        assert "Deleted 2 tasks." in pg.inner_text("#undobar")
         pg.click("#undobtn")
         pg.wait_for_timeout(200)
         assert posts[-1][0] == "/tasks/undo_clear"
         pg.click('[data-selall="urgent"]')
-        assert pg.inner_text("#clearsel") == f"Clear selected ({len(state['tasks'])})"
+        assert pg.inner_text('[data-del="urgent"]') == "Delete all"
         browser.close()
 
 

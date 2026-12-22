@@ -108,6 +108,8 @@ Each has a test in tests/test_decisions.py named `test_dNN_...`. A commit that b
   natively. Its rules are the same as everywhere: never pays (D1), asks before sending or deleting (D3).
 - **D20.** The wake phrase is "Hey Nova" (18 Dec 2026). After it, ActOS keeps listening and only goes back to
   waiting for the wake phrase when the owner has been quiet for more than 20 seconds.
+- **D21.** The owner can drag tasks to another section (22 Dec 2026): Urgent, Later and its groups, Work, Personal. A
+  task stays where the owner put it until the owner moves it again; ActOS's own sorting never moves it back.
 
 ## 4. Users, platforms and hardware
 
@@ -306,3 +308,5 @@ in the ActOS code (checked at 6.4); 6.6 to 6.9 built the parts natively.
   source; the public repository gets the cleaned copy.
 - 1.1, 18 Dec 2026 (Claude Code): the owner's new decision D20 (Hey Nova, listen until 20 s of silence) with its
   test; D2 now works as written (memory is left out, never blocks); tests/test_decisions.py started.
+- 1.1, 22 Dec 2026 (Claude Code): F-44 redesigned in 7.4 as the owner asked (one row per task, "Select all" and
+  "Delete all" on each title's line, email line beside the filters, drag and drop, new colours). New owner decision D21. Status stays built until the owner confirms.

@@ -355,6 +355,19 @@ def start(app=None):
                     return self._send({"error": "bad request"}, 400)
                 ok, msg, done = app.clear_tasks(ids)
                 return self._send({"ok": ok, "message": msg, "ids": done})
+            if self.path == "/tasks/move":   # 7.4: tasks dragged to another section, with undo
+                raw = body.get("ids")
+                if not isinstance(raw, list) or len(raw) > 500:
+                    return self._send({"error": "bad request"}, 400)
+                try:
+                    ids = [int(i) for i in raw]
+                except (TypeError, ValueError):
+                    return self._send({"error": "bad request"}, 400)
+                ok, msg, done = app.move_tasks(ids, *(str(body.get(k) or "") for k in ("section", "group", "area")))
+                return self._send({"ok": ok, "message": msg, "ids": done})
+            if self.path == "/tasks/undo_move":
+                ok, msg = app.undo_move()
+                return self._send({"ok": ok, "message": msg})
             if self.path == "/tasks/undo_clear":
                 ok, msg = app.undo_clear()
                 return self._send({"ok": ok, "message": msg})

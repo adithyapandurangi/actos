@@ -341,6 +341,20 @@ Versions are named after the build number: build 32 was 3.2, this is 3.3, then 3
 - If a large brain can't run at all (for example a model too new for your Ollama), ActOS does the task with the
   fast brain and tells you once how to update Ollama.
 
+## Version 7.4: a tidy task list
+
+- **One row per task.** The tick box, the title with its details, and the Done and Not needed buttons are on one line.
+- **Select all, then Delete all**, on the same line as "Urgent" and "Later". Tick only a few and the button says how
+  many, for example "Delete 3". It deletes from that list only. **Undo** stays for 15 seconds.
+- **The email line** ("Email checked 23:23 · nothing new") sits beside All, Grouped, Work and Personal. Tap it to see
+  the emails, as before.
+- More room for tasks. In a narrow window, Later goes under Urgent.
+- **Drag tasks where you want them:** to Urgent or Later, to a group such as "Put off", to Work or Personal, or onto the
+  Work and Personal buttons at the top. Ticked tasks move together. A task stays where you put it, and Undo puts it
+  back. On a touch screen, drag by the dots. With the keyboard, press Enter on the dots.
+- **A new look:** violet, magenta and teal, in light and dark. Urgent is coral, Later is blue, Work is violet, Personal
+  is teal. The globe behind the conversation moves faster while ActOS works and pulses while it listens or speaks.
+
 ## Version 7.3: "Hey Nova", listening until you stop, typing in the right window
 
 - **The wake phrase is "Hey Nova"** (the owner's choice). Another phrase can still be set in Settings > Voice.

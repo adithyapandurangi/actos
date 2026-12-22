@@ -35,10 +35,7 @@
 .skip{position:fixed;left:12px;top:-60px;z-index:50;padding:10px 16px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
 .skip:focus{top:12px}
 /* 4.1: Work / Personal filter, group headings, and tasks that glide to their new place */
-.laterhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.laterhead .clearg{min-height:28px;padding:3px 10px;font-size:var(--fs-s)}
-.laterhead .clearg.sure{background:var(--danger, #c0392b);color:#fff;border-color:transparent}
-.groupchips{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;margin:0 0 4px}
+.groupchips{display:flex;flex-wrap:wrap;gap:6px;margin:0}
 .groupchips button{min-height:32px;padding:5px 12px;border-radius:999px;background:var(--card2);border:1px solid var(--line);font-size:var(--fs-s);font-weight:600;color:var(--muted)}
 .groupchips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .grouphead{font-size:var(--fs-xs);font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:6px 2px 0}
@@ -99,14 +96,6 @@ body.lost .status{border-color:var(--warn)}
 .micoff{display:block;width:100%;text-align:left;font:inherit;font-weight:700;font-size:1.05em;cursor:pointer;color:var(--warn);
   border:1px solid color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 12%,var(--card))}
 .micoff[hidden]{display:none}
-.mailline{grid-column:1/-1;margin-top:8px;padding:8px 10px;text-align:left;font:inherit;font-size:.9em;color:var(--muted);background:none;
-  border:1px dashed var(--line);border-radius:12px;cursor:pointer}
-.mailline[hidden]{display:none}
-.clearsel{grid-column:1/-1;justify-self:start}
-.clearsel[hidden]{display:none}
-.item .sel{width:18px;height:18px;margin:0 2px 0 0;flex:none;accent-color:var(--accent);cursor:pointer}
-.item.picked{outline:2px solid var(--accent);outline-offset:-2px}
-.selall{display:flex;gap:8px;align-items:center;font-size:var(--fs-s, .85em);color:var(--muted);cursor:pointer;padding:2px 4px}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:20px}
 .sheet[hidden]{display:none}
 .sheetcard{width:min(760px,100%);max-height:85vh;overflow:auto}
@@ -145,13 +134,7 @@ body.lost .status{border-color:var(--warn)}
 .empty b{display:block;font-size:22px;color:var(--text);margin-bottom:6px}
 /* ---------- side lists */
 .list{display:flex;flex-direction:column;gap:8px}
-.taskcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.taskcol{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-right:4px;container-type:inline-size}
-@container (max-width:400px){
-  .taskcol .item{flex-wrap:wrap;align-items:center;row-gap:6px}
-  .taskcol .item>.itemmain{flex:1 1 100% !important;min-width:0}
-  .taskcol .item .tag{margin-right:auto;margin-left:0}
-}
+.taskcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 .item{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:var(--bg2);border:1px solid transparent;text-align:left;width:100%}
 .item[data-id]:hover{border-color:var(--line)}
 .itemmain{flex:1;min-width:0;display:flex;flex-direction:column;padding:0;margin:0;background:none;border:0;border-radius:8px;text-align:left;color:inherit}
@@ -160,7 +143,6 @@ body.lost .status{border-color:var(--warn)}
 .item .t{display:block;font-weight:600}
 .item .s{display:block;font-size:var(--fs-s);color:var(--muted)}
 .item.now{border-color:var(--accent)}
-.item.overdue .t{color:var(--warn)}
 .ticks{display:flex;gap:6px;margin-left:8px;flex:none}
 .tick{width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;font-weight:700;border:1px solid var(--line);background:var(--card2);cursor:pointer}
 .tick.yes:hover{background:var(--ok);color:var(--on-accent);border-color:var(--ok)}
@@ -232,8 +214,6 @@ body.dropping .app{outline:3px dashed var(--accent);outline-offset:-10px}
   .side{display:none}
   .main.showside .side{display:flex}
   .main.showside>.col:first-child{display:none}
-  .taskcols{grid-template-columns:minmax(0,1fr)}
-  .taskcol{overflow:visible}
   .composer{padding:10px 12px 14px}
   .msg{max-width:88%}
   .settings{grid-template-columns:1fr}
@@ -336,7 +316,6 @@ html,body{
 :root[data-theme="light"] .card{box-shadow:var(--shadow-md),var(--hi)}
 .ch{font-size:12px;letter-spacing:1px;color:var(--muted);display:flex;align-items:center;gap:8px}
 .ch::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--grad);flex:none}
-.taskcol .ch::before{display:none}
 
 /* ---------- the question card: a glowing gradient edge */
 .question{position:relative;border:1px solid transparent;
@@ -385,7 +364,6 @@ html,body{
 .groupchips button{background:var(--card2);border-color:var(--line);box-shadow:var(--hi)}
 .groupchips button.on{background:var(--text);color:var(--card);border-color:var(--text)}
 .grouphead{letter-spacing:1px}
-.laterhead .clearg{background:var(--card);border:1px solid var(--line);border-radius:999px}
 #undobar{background:var(--glass);border-color:var(--glass-line);box-shadow:var(--shadow-lg);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 
 /* ---------- activity */
@@ -451,10 +429,190 @@ input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 
 @supports not (color:color-mix(in srgb,red 50%,blue)){
   .question{border:1px solid var(--purple)}
 }
+
+/* ==========================================================================================
+   7.4: the task list. One line of controls on top (filters, last email check), then Urgent and Later,
+   each with its count, "Select all" and "Delete" on the title's line. Every task is one tidy row.
+   ========================================================================================== */
+.taskcard{flex:1 0 300px;min-height:0;display:flex;flex-direction:column;gap:14px;padding:16px 18px 14px;container-type:inline-size}
+.taskbar{display:flex;align-items:center;gap:12px;flex:none;min-width:0}
+.taskbar .groupchips{flex:none;gap:2px;padding:3px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.taskbar .groupchips button{min-height:30px;padding:4px 12px;background:none;border-color:transparent;box-shadow:none}
+.taskbar .groupchips button:hover:not(.on){color:var(--text);border-color:transparent}
+.taskbar .groupchips button.on{background:var(--card);color:var(--text);border-color:var(--line);box-shadow:var(--shadow-sm)}
+.mailline{flex:0 1 auto;min-width:0;margin-left:auto;padding:6px 4px;font-size:var(--fs-s);color:var(--muted);background:none;border-radius:8px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.mailline:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.taskcols{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+.taskcol{display:flex;flex-direction:column;min-width:0;min-height:0}
+.taskcol .list{flex:1;min-height:0;overflow-y:auto;gap:8px;padding:2px 6px 8px 2px;margin-right:-6px}
+/* the title's line */
+.colhead{display:flex;align-items:center;gap:10px;flex:none;min-height:40px;padding:0 2px 6px}
+.colhead .ch{margin:0 auto 0 0;font-size:16px;letter-spacing:-.1px;text-transform:none;color:var(--text)}
+.colhead .ch::before{width:8px;height:8px;background:var(--muted)}
+.colhead.urgent .ch::before{background:var(--warn)}
+.count{font-size:var(--fs-xs);font-weight:700;color:var(--muted);background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums}
+.selall{display:flex;gap:8px;align-items:center;min-height:32px;font-size:var(--fs-s);font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.selall:hover{color:var(--text)}
+.delsel{min-height:30px;padding:4px 12px;border-radius:999px;font-size:var(--fs-s);font-weight:700;white-space:nowrap;color:var(--warn);
+  background:color-mix(in srgb,var(--warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+.delsel:hover,.clearg.sure{background:var(--warn);border-color:var(--warn);color:var(--card)}
+/* tick boxes, drawn the same everywhere; the area you can tap is larger than the box */
+.taskcard input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:20px;height:20px;margin:0;padding:0;border-radius:6px;
+  border:1.5px solid var(--off);background:var(--card) center/14px no-repeat;cursor:pointer}
+.taskcard input[type=checkbox]::before{content:"";position:absolute;inset:-9px}
+.taskcard input[type=checkbox]:hover{border-color:var(--accent)}
+.taskcard input[type=checkbox]:checked{background-color:var(--accent);border-color:var(--accent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230b1220' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5'/%3E%3C/svg%3E")}
+:root[data-theme="light"] .taskcard input[type=checkbox]:checked{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5'/%3E%3C/svg%3E")}
+.taskcard input[type=checkbox]:indeterminate{border-color:var(--accent);background-image:linear-gradient(var(--accent),var(--accent));background-size:10px 3px}
+.taskcard input[type=checkbox]:focus{box-shadow:none}
+.taskcard input[type=checkbox]:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+/* a task: tick box, title with its details under it, done and not needed */
+.item[data-id]{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:10px;align-items:center;flex:none;padding:10px 10px 10px 6px}
+.item[data-id]:hover{transform:none;box-shadow:var(--shadow-sm)}
+.item[data-id] .t{font-size:14.5px;line-height:1.35;overflow-wrap:anywhere}
+.item[data-id] .s{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:3px;font-size:12.5px}
+.item[data-id] .area{margin:0;padding:1px 7px;font-size:11.5px}
+.due{font-weight:600;color:var(--text)}
+.due.late{color:var(--warn)}
+.item.picked{outline:none;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--card2))}
+.ticks{margin:0;gap:4px}
+.tick{width:30px;height:30px;font-size:14px;color:var(--muted);background:transparent;box-shadow:none}
+.grouphead{display:flex;align-items:center;justify-content:space-between;flex:none;min-height:28px;margin:4px 2px 0;letter-spacing:.2px;text-transform:none;font-size:12.5px}
+.clearg{min-height:26px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);background:none;border:1px solid transparent}
+.clearg:hover:not(.sure){color:var(--warn);border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
+#mini{max-height:104px}
+/* a narrow panel: Later goes under Urgent, and both scroll together under their titles */
+@container (max-width:600px){
+  .taskcols{display:block;overflow-y:auto;padding-right:6px;margin-right:-6px}
+  .taskcol .list{overflow:visible;padding-right:0;margin-right:0}
+  .taskcol+.taskcol{margin-top:12px}
+  .colhead{position:sticky;top:0;z-index:2;background:var(--card)}
+}
+@container (max-width:540px){
+  .taskbar{flex-wrap:wrap;gap:4px 12px}
+  .mailline{margin-left:0}
+}
+@media (pointer:coarse),(max-width:860px){
+  .tick{width:40px;height:40px}
+  .ticks{gap:6px}
+  .delsel,.clearg,.selall{min-height:40px}
+}
+@media (max-width:860px){
+  .taskcard{flex:none;padding:14px 12px}
+  .taskcols{overflow:visible}
+  .taskbar .groupchips button{min-height:40px}
+}
+@media (max-width:480px){.taskbar .groupchips button{padding-inline:10px}}
+
+/* ---------- 7.4: dragging a task */
+.tgroup{display:flex;flex-direction:column;gap:8px;flex:none;border-radius:16px}
+.tgroup.none{display:none}
+.moving .tgroup.none{display:flex}
+.grip{display:grid;place-items:center;width:16px;height:34px;padding:0;background:none;color:var(--muted);opacity:.45;cursor:grab;touch-action:none}
+.item:hover .grip,.grip:focus-visible{opacity:1}
+.item[data-id]{user-select:none;-webkit-user-select:none}
+.ic{width:16px;height:16px;flex:none}
+.moving,.moving *{cursor:grabbing !important}
+.dragged{opacity:.35}
+.ghost{position:fixed;left:0;top:0;z-index:60;pointer-events:none;max-width:300px;padding:11px 16px;border-radius:14px;font-weight:700;font-size:14px;color:#fff;
+  background:linear-gradient(135deg,#6a3df0,#b5268f);box-shadow:0 18px 40px -10px rgba(90,40,200,.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dropping-here{outline:2.5px dashed var(--purple) !important;outline-offset:3px;background-color:color-mix(in srgb,var(--purple) 14%,transparent) !important}
+.taskcol.dropping-here{outline-offset:-3px}
+
+/* ==========================================================================================
+   7.4: colour and graphics. Violet, magenta and teal light behind glass; Urgent is coral, Later is
+   blue, Work is violet, Personal is teal. Text keeps a contrast of at least 4.5 to 1.
+   ========================================================================================== */
+:root{
+  --bg:#0a0820; --card:rgba(24,20,56,.80); --card2:rgba(52,44,104,.50); --solid:#1a163c; --line:rgba(178,164,255,.18); --muted:#b0acd6;
+  --accent:#5fe6d2; --purple:#b49bff; --warn:#ff9c8a; --ok:#5fe6d2; --work:#b49bff; --personal:#4fe0cb; --hot:#ff8a78; --cool:#7db4ff;
+  --glow1:#5a22c4; --glow2:#04796f; --glow3:#a01e78; --glass:rgba(24,20,56,.66); --glass-line:rgba(178,164,255,.2);
+  --cta:linear-gradient(135deg,#6a3df0,#b5268f);
+}
+:root[data-theme="light"]{
+  --bg:#efeaff; --card:rgba(255,255,255,.84); --card2:rgba(243,239,255,.85); --solid:#ffffff; --line:rgba(84,58,190,.14); --muted:#575279;
+  --text:#17123a; --accent:#0b6e62; --purple:#6a3df0; --warn:#b8321a; --ok:#0b6e62; --work:#6a3df0; --personal:#0b7c70; --hot:#c4331d; --cool:#2559c7;
+  --glow1:#c3a6ff; --glow2:#8ff0df; --glow3:#ffb3dd; --glass:rgba(255,255,255,.74); --glass-line:rgba(84,58,190,.14);
+}
+html,body{background:
+    radial-gradient(1000px 640px at 0% -6%,var(--glow1) 0%,transparent 64%),
+    radial-gradient(900px 620px at 104% 0%,var(--glow2) 0%,transparent 60%),
+    radial-gradient(1100px 620px at 62% 112%,var(--glow3) 0%,transparent 62%),
+    var(--bg);background-attachment:fixed}
+.brand>span:last-child{background:linear-gradient(100deg,var(--purple),var(--hot));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand small{color:var(--muted)}
+.logo{background:linear-gradient(135deg,#a88bff,#ff9bd2 55%,#5fe6d2)}
+.tabs button.on,.btn.primary,.chip.primary,:root[data-theme="light"] .chip.primary{background:var(--cta);color:#fff;border-color:transparent;box-shadow:0 10px 22px -10px rgba(130,50,210,.75)}
+.talk:not(.off):not(.clip):not(.rec){background:linear-gradient(135deg,#a88bff,#ff8ec7 60%,#ffb27a)}
+/* today: a picture of a card */
+.todaycard{flex:none;position:relative;overflow:hidden;color:#fff;border-color:transparent;background:linear-gradient(120deg,#5b2be0 0%,#a3258f 55%,#c43a4b 100%)}
+:root[data-theme="light"] .todaycard{box-shadow:0 22px 44px -22px rgba(130,40,180,.7)}
+.todaycard>*{position:relative}
+.todaycard .hills{position:absolute;inset:auto 0 0 0;width:100%;height:100%}
+.todaycard .ch{color:#fff;font-size:17px;letter-spacing:-.1px;text-transform:none}
+.todaycard .ch::before{display:none}
+#todaydate{font-weight:500}
+.todaycard .item{background:rgba(20,8,60,.30);border-color:rgba(255,255,255,.22)}
+.todaycard .item .when,.todaycard .help{color:#fff}
+.todaycard .item.now{box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+/* the conversation: ActOS's own light behind it; it moves when ActOS listens, works or speaks */
+.talkcard{position:relative;overflow:hidden}
+.talkcard .chat{position:relative}
+.aura{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:.55}
+.aura svg{width:min(88%,460px);max-height:92%}
+.aura .rings{transform-origin:200px 200px;animation:turn 90s linear infinite}
+.aura .core{transform-origin:200px 200px;opacity:.8}
+body:has(#orb.listening) .aura,body:has(#orb.speaking) .aura,body:has(#orb.working) .aura{opacity:.85}
+body:has(#orb.listening) .aura .core,body:has(#orb.speaking) .aura .core{animation:beat 1.6s ease-in-out infinite}
+body:has(#orb.working) .aura .rings{animation-duration:9s}
+@keyframes turn{to{transform:rotate(360deg)}}
+@keyframes beat{50%{transform:scale(1.18)}}
+.msg.actos{background:var(--solid)}
+.msg.you{background:linear-gradient(135deg,#6a3df0,#a3258f);color:#fff}
+.empty{background:var(--glass);border-radius:22px}
+/* Urgent and Later: two coloured trays */
+.taskcols{gap:14px}
+.taskcol{--c:var(--cool);padding:8px 10px 0;border-radius:18px;border:1px solid color-mix(in srgb,var(--c) 26%,transparent);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 17%,transparent),color-mix(in srgb,var(--c) 5%,transparent) 70%)}
+.taskcol.urgent{--c:var(--hot)}
+.badge{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:10px;color:#fff;background:linear-gradient(135deg,#3d6fe8,#6a3df0);box-shadow:0 8px 16px -8px #3d6fe8}
+.urgent>.badge{background:linear-gradient(135deg,#d9432b,#c2267f);box-shadow:0 8px 16px -8px #d9432b}
+.colhead{gap:8px}
+.colhead .ch::before{display:none}
+.count{color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-color:transparent}
+.item[data-id]{--a:var(--personal);background:var(--solid);border-color:color-mix(in srgb,var(--a) 20%,transparent)}
+.item.work{--a:var(--work)}
+.item[data-id]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--a)}
+.item.overdue[data-id]::before{background:var(--hot)}
+.item[data-id]:hover{border-color:var(--a);box-shadow:0 10px 22px -14px var(--a)}
+.item[data-id].picked{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--solid))}
+.due.late{padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.grouphead{color:var(--muted)}
+.grouphead>span{display:inline-flex;align-items:center;gap:6px}
+.tgroup.work .grouphead{color:var(--work)} .tgroup.personal .grouphead{color:var(--personal)}
+.area.work{background:color-mix(in srgb,var(--work) 14%,transparent);color:var(--work)}
+.area.personal{background:color-mix(in srgb,var(--personal) 14%,transparent);color:var(--personal)}
+.tick.yes{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.tick.no{color:var(--hot);border-color:color-mix(in srgb,var(--hot) 45%,transparent)}
+.tick.yes:hover,.tick.no:hover,.delsel:hover,.clearg.sure{color:var(--solid)}
+.taskcard input[type=checkbox]{background-color:var(--solid)}
+.taskbar .groupchips button.on{background:var(--cta);color:#fff;border-color:transparent;box-shadow:0 8px 16px -10px rgba(130,50,210,.8)}
+.taskbar .groupchips button.dropping-here{color:var(--text)}
+.help.blank{display:flex;flex-direction:column;align-items:center;gap:4px;margin:auto;padding:22px 10px;text-align:center}
+.help.blank b{color:var(--text);font-size:15px}
+.help.blank .ic{width:46px;height:46px;padding:11px;border-radius:50%;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.sheetcard,#undobar{background:var(--solid)}
+@container (max-width:600px){.colhead{background:color-mix(in srgb,var(--c) 16%,var(--solid));margin:0 -4px;padding:2px 6px 4px;border-radius:12px}}
+@media (pointer:coarse){.grip{width:26px;height:44px;opacity:.8}}
+@media (prefers-reduced-motion:reduce){.aura .rings,.aura .core{animation:none !important}}
 </style>
 </head>
 <body>
 <a class="skip" id="skip" href="#main">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><symbol id="i-flame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 4 5 5.500 5 10.500a5 5 0 0 1-10 0c0-2 1-3 2-4 .3 1.500 1 2 1.700 2.200C10.500 8.500 10.500 5.500 12 3z"/></symbol><symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></symbol><symbol id="i-work" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="7.500" width="17" height="12" rx="2.500"/><path d="M9 7.500V6a1.500 1.500 0 0 1 1.500-1.500h3A1.500 1.500 0 0 1 15 6v1.500M3.500 12.500h17"/></symbol><symbol id="i-personal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.500S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300c0 5.700-8 10.200-8 10.200z"/></symbol><symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="m4.500 7.500 7.500 6 7.500-6"/></symbol><symbol id="i-grip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol></svg>
 <div class="app" id="app">
   <header class="top">
     <h1 class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 128 128" aria-hidden="true" focusable="false"><path d="M39 63.5 L56.5 81 L90 46.5" fill="none" stroke="#0b1220" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ActOS<small>Your smart personal assistant</small></span></h1>
@@ -479,14 +637,21 @@ input:focus,textarea:focus,select:focus{border-color:var(--purple);box-shadow:0 
           <span style="flex:1;font-weight:600" id="utext"></span><button type="button" class="chip primary" id="ubtn">Install now</button></div>
         <button type="button" class="card micoff" id="micoff" hidden>Microphone off: tap to turn on</button>
         <div class="card question" id="qcard" hidden><p id="qtext"></p><div class="detail" id="qdetail" hidden></div><div class="chips" id="chips"></div></div>
-        <div class="card" style="flex:1;display:flex;flex-direction:column;min-height:0">
+        <div class="card talkcard" style="flex:1;display:flex;flex-direction:column;min-height:0">
+          <div class="aura" aria-hidden="true"><svg viewBox="0 0 400 400" focusable="false"><defs><radialGradient id="aura-g" cx="32%" cy="26%" r="85%"><stop offset="0" stop-color="#ffc2a1"/><stop offset=".3" stop-color="#ff5fae"/><stop offset=".65" stop-color="#6a3df0"/><stop offset="1" stop-color="#12b8b0"/></radialGradient></defs><g class="rings" fill="none" stroke="url(#aura-g)"><circle cx="200" cy="200" r="98" stroke-width="1.500" opacity=".6"/><ellipse cx="200" cy="200" rx="138" ry="126" stroke-width="1.200" opacity=".45"/><ellipse cx="200" cy="200" rx="164" ry="178" stroke-width="1" opacity=".3"/><circle cx="298" cy="200" r="5" fill="#ff8ec7" stroke="none"/><circle cx="200" cy="74" r="4" fill="#22c7c0" stroke="none"/><circle cx="84" cy="326" r="4" fill="#8b6cff" stroke="none"/></g><circle class="core" cx="200" cy="200" r="66" fill="url(#aura-g)"/></svg></div>
           <div class="chat" id="chat" role="log" aria-label="Conversation" aria-live="off"><div class="empty"><b>Connecting…</b>One moment.</div></div>
         </div>
       </div>
       <aside class="col side" aria-label="Your day and tasks">
-        <div class="card"><h2 class="ch">Today</h2><div class="list" id="today"></div></div>
-        <div class="card taskcols" style="flex:1;min-height:0"><div class="groupchips" id="groupchips" role="group" aria-label="Show tasks"></div><button type="button" class="chip danger clearsel" id="clearsel" hidden>Clear selected</button><div class="taskcol"><h2 class="ch" id="urgent-head">Urgent</h2><div class="list" id="tasks"></div></div><div class="taskcol"><h2 class="ch" id="later-head">Later</h2><div class="list" id="later"></div></div><button type="button" class="mailline" id="mailline" hidden></button></div>
-        <div class="card"><h2 class="ch">Live activity</h2><div class="timeline" id="mini" style="max-height:170px"></div></div>
+        <div class="card todaycard"><svg class="hills" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 96C90 40 170 60 260 88s190 30 340-44v96H0z" fill="#fff" opacity=".10"/><path d="M0 120c110-40 200-30 310-8s190 10 290-34v62H0z" fill="#fff" opacity=".12"/></svg><h2 class="ch">Today <span id="todaydate"></span></h2><div class="list" id="today"></div></div>
+        <div class="card taskcard">
+          <div class="taskbar"><div class="groupchips" id="groupchips" role="group" aria-label="Show tasks"></div><button type="button" class="mailline" id="mailline" hidden></button></div>
+          <div class="taskcols" id="taskcols">
+            <div class="taskcol urgent" data-list="urgent"><div class="colhead urgent"><span class="badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-flame"/></svg></span><h2 class="ch" id="urgent-head">Urgent</h2><button type="button" class="delsel" data-del="urgent" hidden>Delete</button><label class="selall" hidden><input type="checkbox" data-selall="urgent" aria-label="Select all: Urgent">Select all</label></div><div class="list" id="tasks"></div></div>
+            <div class="taskcol later" data-list="later"><div class="colhead later"><span class="badge"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg></span><h2 class="ch" id="later-head">Later</h2><button type="button" class="delsel" data-del="later" hidden>Delete</button><label class="selall" hidden><input type="checkbox" data-selall="later" aria-label="Select all: Later">Select all</label></div><div class="list" id="later"></div></div>
+          </div>
+        </div>
+        <div class="card"><h2 class="ch">Live activity</h2><div class="timeline" id="mini"></div></div>
       </aside>
     </main>
     <footer class="composer">
@@ -727,7 +892,7 @@ function render(s) {
   $("listenbtn").classList.toggle("primary", s.listening === false);
   $("micoff").hidden = !(local && s.listening === false);
   $("mailline").hidden = !s.mail_line;
-  if (s.mail_line && $("mailline").textContent !== s.mail_line) $("mailline").textContent = s.mail_line;
+  if (s.mail_line && $("mailline").textContent !== s.mail_line) $("mailline").textContent = $("mailline").title = s.mail_line;
   if ($("vbar")) {   // 6.5: the live level meter in Settings > Voice
     const db = mic.dbfs, adv = {too_loud: ["Too loud, it distorts. Tap Quieter.", "bad"], too_quiet: ["Too quiet. Tap Louder, or speak closer.", "warn"], ok: ["Good level.", "ok"]}[mic.advice];
     $("vbar").style.width = db == null ? "0%" : Math.max(2, Math.min(100, (db + 60) / 60 * 100)) + "%";
@@ -809,11 +974,12 @@ function renderChat(conv) {
   if (!local && speakOnPhone && last && last.text !== lastSpoken && window.speechSynthesis) { lastSpoken = last.text; speechSynthesis.speak(new SpeechSynthesisUtterance(last.text)); }
 }
 function renderSide(s) {
+  if (drag && drag.on) { drag.late = true; return; }   // 7.4: never rebuild the list under a task you are dragging
   $("today").innerHTML = (s.today || []).length ? s.today.map(e => `<div class="item${e.now ? " now" : ""}"><span class="when">${esc(e.time || "all day")}</span><span class="t">${esc(e.title)}</span>${e.now ? '<span class="tag nowtag">Now</span>' : ""}</div>`).join("")
     : `<div class="help">${s.calendar ? "Nothing in your calendar." : "No calendar connected yet. Settings → Calendar."}</div>`;
   const who = {actos: "ActOS does it", together: "ActOS prepares", user: "needs you"};
   // 4.2: the row is a div; the title opens the task, the ticks are their own buttons (no buttons inside a button)
-  const card = t => `<div class="item${t.overdue ? " overdue" : ""}${selected.has(t.id) ? " picked" : ""}" data-id="${t.id}"><input type="checkbox" class="sel" data-sel="${t.id}" ${selected.has(t.id) ? "checked" : ""} aria-label="Select: ${esc(t.title)}"><button type="button" class="itemmain"><span class="t">${groupBy === "all" ? `<span class="area ${t.area}">${t.area === "work" ? "Work" : "Personal"}</span>` : ""}${esc(t.title)}</span><span class="s">${t.back ? "back " + esc(t.back) + " · " : ""}${t.overdue ? "overdue · " : (t.due ? "due " + esc(t.due) + " · " : "")}${t.minutes} min</span></button><span class="tag">${who[t.who] || ""}</span><span class="ticks"><button type="button" class="tick yes" data-act="done" data-tid="${t.id}" title="Done" aria-label="Done: ${esc(t.title)}">✓</button><button type="button" class="tick no" data-act="drop" data-tid="${t.id}" title="Not needed" aria-label="Not needed: ${esc(t.title)}">✗</button></span></div>`;
+  const card = t => `<div class="item ${t.area}${t.overdue ? " overdue" : ""}${selected.has(t.id) ? " picked" : ""}" data-id="${t.id}"><button type="button" class="grip" title="Drag to another section (Enter: move to ${t.section === "later" ? "Urgent" : "Later"})" aria-label="Move to ${t.section === "later" ? "Urgent" : "Later"}: ${esc(t.title)}"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-grip"/></svg></button><input type="checkbox" class="sel" data-sel="${t.id}" ${selected.has(t.id) ? "checked" : ""} aria-label="Select: ${esc(t.title)}"><button type="button" class="itemmain"><span class="t">${esc(t.title)}</span><span class="s">${groupBy === "all" ? `<span class="area ${t.area}">${t.area === "work" ? "Work" : "Personal"}</span>` : ""}${t.overdue ? '<span class="due late">Overdue</span>' : t.due ? `<span class="due">Due ${esc(t.due)}</span>` : ""}${t.back ? `<span>Back ${esc(t.back)}</span>` : ""}<span>${t.minutes} min</span>${who[t.who] ? `<span>${who[t.who]}</span>` : ""}</span></button><span class="ticks"><button type="button" class="tick yes" data-act="done" data-tid="${t.id}" title="Done" aria-label="Done: ${esc(t.title)}">✓</button><button type="button" class="tick no" data-act="drop" data-tid="${t.id}" title="Not needed" aria-label="Not needed: ${esc(t.title)}">✗</button></span></div>`;
   // 3.9: every task, no limit, in two lists; what you put off with Later stays visible under Later
   // 4.1: Work / Personal: show one, or both in groups. The order is ActOS's live ranking, so it changes as
   // deadlines come closer; tasks glide to their new place.
@@ -821,37 +987,120 @@ function renderSide(s) {
   const urgent = shown.filter(t => t.section !== "later"), later = shown.filter(t => t.section === "later");
   const listOf = items => groupBy !== "grouped" ? items.map(card).join("")
     : ["work", "personal"].map(a => { const g = items.filter(t => t.area === a);
-        return g.length ? `<div class="grouphead">${a === "work" ? "Work" : "Personal"} · ${g.length}</div>` + g.map(card).join("") : ""; }).join("");
-  $("urgent-head").textContent = `Urgent · ${urgent.length}`;
-  $("later-head").textContent = `Later · ${later.length}`;
+        return `<div class="tgroup ${a}${g.length ? "" : " none"}" data-area="${a}"><div class="grouphead"><span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-${a}"/></svg>${a === "work" ? "Work" : "Personal"} · ${g.length}</span></div>${g.map(card).join("")}</div>`; }).join("");
+  $("urgent-head").innerHTML = `Urgent <span class="count">${urgent.length}</span>`;
+  $("later-head").innerHTML = `Later <span class="count">${later.length}</span>`;
   // 5.0: Later in groups (past due, events over, no action needed, put off, due later, no deadline); each group
-  // can be cleared at once: tap Clear, then tap again to confirm; Undo brings the whole group back.
+  // can be deleted at once: tap Delete, then tap again to confirm; Undo brings the whole group back.
   const LATER_GROUPS = [["past", "Past due"], ["events", "Events over"], ["noaction", "No action needed"], ["putoff", "Put off"], ["dated", "Due later"], ["nodate", "No deadline"]];
   const laterGroups = items => LATER_GROUPS.map(([k, label]) => { const g = items.filter(t => (t.group || "nodate") === k);
-      return g.length ? `<div class="grouphead laterhead"><span>${label} · ${g.length}</span><button type="button" class="chip clearg" data-clear="${k}" aria-label="Clear the group ${label}, ${g.length} tasks">Clear</button></div>` + g.map(card).join("") : ""; }).join("");
-  // 6.5: tick several tasks and clear them at once; "Select all" for each list
+      return g.length ? `<div class="tgroup" data-group="${k}"><div class="grouphead"><span>${label} · ${g.length}</span><button type="button" class="clearg" data-clear="${k}" aria-label="Delete the group ${label}, ${g.length} tasks">Delete</button></div>${g.map(card).join("")}</div>` : ""; }).join("");
+  // 6.5: tick several tasks and delete them at once; 7.4: "Select all" and "Delete" stay on each title's line
   const ids = new Set(shown.map(t => t.id));
   for (const id of [...selected]) if (!ids.has(id)) selected.delete(id);
-  const selAll = (list, items) => items.length ? `<label class="selall"><input type="checkbox" data-selall="${list}" ${items.every(t => selected.has(t.id)) ? "checked" : ""}> Select all</label>` : "";
   listIds = {urgent: urgent.map(t => t.id), later: later.map(t => t.id)};
   glide(["later", "tasks"], () => {
-    $("later").innerHTML = later.length ? selAll("later", later) + laterGroups(later)
-      : `<div class="help">Nothing for later. Say “add … to my list”, or press Later on a task.</div>`;
-    $("tasks").innerHTML = urgent.length ? selAll("urgent", urgent) + listOf(urgent)
-      : `<div class="help">Nothing urgent right now.</div>`;
+    $("later").innerHTML = later.length ? laterGroups(later)
+      : `<div class="help blank"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg><b>Nothing for later</b>Say “add … to my list”, or drag a task here.</div>`;
+    $("tasks").innerHTML = urgent.length ? listOf(urgent)
+      : `<div class="help blank"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-personal"/></svg><b>All clear</b>Nothing urgent right now.</div>`;
   });
-  showClearSelected();
+  showSelection();
   const counts = {all: (s.tasks || []).length, work: (s.tasks || []).filter(t => t.area === "work").length};
   counts.personal = counts.all - counts.work;
   $("groupchips").innerHTML = [["all", `All ${counts.all}`], ["grouped", "Grouped"], ["work", `Work ${counts.work}`], ["personal", `Personal ${counts.personal}`]]
     .map(([k, l]) => `<button type="button" data-g="${k}" class="${groupBy === k ? "on" : ""}" aria-pressed="${groupBy === k}">${l}</button>`).join("");
 }
+// ---------- 7.4: drag tasks to another section (D21). Pointer events, so the mouse, the touchpad and touch all work, and
+// it never mixes with dropping files on the window. A ticked task takes the other ticked ones along.
+let drag = null;
+const placeName = p => p.section ? (p.section === "urgent" ? "Urgent" : "Later") : p.area === "work" ? "Work" : "Personal";
+function dropPlace(x, y) {   // what is under the pointer: {el, section, group, area}, or null
+  const at = document.elementFromPoint(x, y); if (!at) return null;
+  const chip = at.closest('#groupchips [data-g="work"], #groupchips [data-g="personal"]');
+  const col = at.closest(".taskcol"), g = at.closest(".tgroup");
+  const p = chip ? {el: chip, area: chip.dataset.g} : col ? {el: g || col, section: col.dataset.list, group: g?.dataset.group, area: g?.dataset.area} : null;
+  if (!p) return null;
+  const there = t => (!p.section || t.section === p.section) && (!p.group || t.group === p.group) && (!p.area || t.area === p.area);
+  return drag.ids.every(id => { const t = S.tasks.find(t => t.id === id); return !t || there(t); }) ? null : p;
+}
+function dragMark(p) {
+  if (drag.place?.el !== p?.el) { drag.place?.el.classList.remove("dropping-here"); p?.el.classList.add("dropping-here"); }
+  drag.place = p;
+}
+function dragScroll() {   // near the top or bottom edge of a list, it scrolls by itself
+  if (!drag?.on) return;
+  for (let el = document.elementFromPoint(drag.x, drag.y); el && el !== document.body; el = el.parentElement) {
+    if (el.scrollHeight <= el.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowY)) continue;
+    const b = el.getBoundingClientRect(), up = drag.y - b.top < 44, down = b.bottom - drag.y < 44, was = el.scrollTop;
+    if (up || down) { el.scrollTop += up ? -9 : 9; if (el.scrollTop !== was) { dragMark(dropPlace(drag.x, drag.y)); break; } }
+  }
+  requestAnimationFrame(dragScroll);
+}
+function dragEnd(drop) {
+  const d = drag; if (!d) return;
+  if (!d.on) { drag = null; return; }
+  d.ghost.remove(); document.body.classList.remove("moving");
+  document.querySelectorAll(".dragged,.dropping-here").forEach(el => el.classList.remove("dragged", "dropping-here"));
+  drag = null;
+  if (drop && d.place) moveTasks(d.ids, d.place); else renderSide(S);
+}
+async function moveTasks(ids, {section, group, area}) {
+  const old = S.tasks;
+  S.tasks = old.map(t => !ids.includes(t.id) ? t : {...t, ...(section ? {section, group: section === "urgent" ? "" : group || (t.section === "later" ? t.group : "putoff")} : {}), ...(area ? {area} : {})});
+  ids.forEach(id => selected.delete(id));
+  renderSide(S);   // at once; the next refresh brings ActOS's own answer
+  const r = await api("/tasks/move", {ids, section, group, area}).catch(() => ({ok: false}));
+  if (!r.ok) { S.tasks = old; renderSide(S); showUndo("That didn't work. Nothing was moved.", 0); $("undobtn").hidden = true; return; }
+  showUndo(`Moved ${ids.length === 1 ? "" : ids.length + " tasks "}to ${placeName({section, area})}.`, 0);
+  $("undobtn").onclick = async () => { hideUndo(); await api("/tasks/undo_move", {}); };
+}
+$("taskcols").addEventListener("pointerdown", e => {
+  const row = e.target.closest(".item[data-id]"), grip = e.target.closest(".grip");
+  if (!row || e.button || drag || e.target.closest("input,.ticks") || (e.pointerType === "touch" && !grip)) return;   // touch: by the dots, so the list still scrolls
+  const id = +row.dataset.id;
+  drag = {row, pointer: e.pointerId, x0: e.clientX, y0: e.clientY, ids: selected.has(id) ? [...selected] : [id], on: false, place: null};
+});
+document.addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.on) {
+    if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 6) return;   // a small shake is still a tap
+    if (!drag.row.isConnected) drag.row = document.querySelector(`.item[data-id="${drag.row.dataset.id}"]`);   // the list was refreshed in between
+    if (!drag.row) { drag = null; return; }
+    drag.on = true; document.body.classList.add("moving"); getSelection()?.removeAllRanges();
+    drag.ghost = document.createElement("div"); drag.ghost.className = "ghost";
+    drag.ghost.textContent = drag.ids.length > 1 ? `${drag.ids.length} tasks` : drag.row.querySelector(".t").textContent;
+    document.body.appendChild(drag.ghost);
+    drag.ids.forEach(id => document.querySelector(`.item[data-id="${id}"]`)?.classList.add("dragged"));
+    requestAnimationFrame(dragScroll);
+  }
+  e.preventDefault();
+  drag.ghost.style.transform = `translate(${drag.x + 12}px,${drag.y + 10}px) rotate(-1.5deg)`;
+  dragMark(dropPlace(drag.x, drag.y));
+});
+document.addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.pointer) return;
+  if (drag.on) {   // the click that follows a drop must not open the task
+    const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+    document.addEventListener("click", stop, {capture: true, once: true}); setTimeout(() => document.removeEventListener("click", stop, true), 50);
+  }
+  dragEnd(true);
+});
+document.addEventListener("pointercancel", () => dragEnd(false));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drag?.on) { e.preventDefault(); e.stopPropagation(); dragEnd(false); } }, true);
 let groupBy = localStorage.getItem("actos-group") || "grouped";
 const selected = new Set();
 let listIds = {urgent: [], later: []};
-function showClearSelected() {
-  const n = selected.size, b = $("clearsel");
-  b.hidden = !n; b.textContent = `Clear selected (${n})`;
+function showSelection() {   // each list's "Select all" box and its Delete button, from what is ticked
+  for (const list of ["urgent", "later"]) {
+    const ids = listIds[list], n = ids.filter(id => selected.has(id)).length;
+    const box = document.querySelector(`[data-selall="${list}"]`), del = document.querySelector(`[data-del="${list}"]`);
+    box.closest("label").hidden = !ids.length;
+    box.checked = n > 0 && n === ids.length; box.indeterminate = n > 0 && n < ids.length;
+    del.hidden = !n; del.textContent = n === ids.length ? "Delete all" : `Delete ${n}`;
+    del.setAttribute("aria-label", `Delete ${n} selected task${n === 1 ? "" : "s"}: ${list === "urgent" ? "Urgent" : "Later"}`);
+  }
 }
 function pick(e) {   // a task's checkbox, or "Select all": returns true when the click was one of them
   const all = e.target.closest("[data-selall]");
@@ -862,7 +1111,7 @@ function pick(e) {   // a task's checkbox, or "Select all": returns true when th
   const one = e.target.closest("[data-sel]");
   if (one) {
     const id = +one.dataset.sel; one.checked ? selected.add(id) : selected.delete(id);
-    one.closest(".item")?.classList.toggle("picked", one.checked); showClearSelected(); return true;
+    one.closest(".item")?.classList.toggle("picked", one.checked); showSelection(); return true;
   }
   return false;
 }
@@ -886,6 +1135,12 @@ function glide(ids, change) {   // FLIP: remember where each task was, change th
 }
 $("tasks").onclick = async e => {
   if (pick(e)) return;
+  const grip = e.target.closest(".grip");
+  if (grip) {   // the keyboard way to move a task: Enter on the dots (a mouse click there does nothing, dragging does)
+    const id = +grip.closest(".item").dataset.id, from = S.tasks.find(t => t.id === id)?.section;
+    if (!e.detail) { await moveTasks([id], {section: from === "later" ? "urgent" : "later"}); document.querySelector(`.item[data-id="${id}"] .grip`)?.focus(); }
+    return;
+  }
   const tick = e.target.closest("[data-act]");
   if (tick) {   // ✓ done or ✗ not needed, right in the list, with a few seconds to undo
     e.stopPropagation();
@@ -903,24 +1158,33 @@ $("later").onclick = async e => {
   if (!c) return $("tasks").onclick(e);
   e.stopPropagation();
   if (!c.classList.contains("sure")) {   // first tap asks, second tap clears
-    c.classList.add("sure"); c.textContent = "Tap again to clear";
-    setTimeout(() => { c.classList.remove("sure"); c.textContent = "Clear"; }, 4000);
+    c.classList.add("sure"); c.textContent = "Tap again to delete";
+    setTimeout(() => { c.classList.remove("sure"); c.textContent = "Delete"; }, 4000);
     return;
   }
-  const r = await api("/tasks/clear_group", {group: c.dataset.clear});
-  showGroupUndo(r.message || "Cleared.");
+  const r = await api("/tasks/clear_group", {group: c.dataset.clear}).catch(() => ({ok: false}));
+  showDeleted(r, r.count);
 };
-$("clearsel").onclick = async () => {   // 6.5: one tap clears every ticked task; Undo brings them all back
-  const ids = [...selected];
+$("taskcols").addEventListener("click", async e => {   // the titles' lines: "Select all", then "Delete all" (or the few you ticked)
+  if (e.target.closest("[data-selall]")) return pick(e);
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  const ids = listIds[b.dataset.del].filter(id => selected.has(id));   // only this list; Undo brings them all back
   if (!ids.length) return;
-  document.querySelectorAll(".item.picked").forEach(el => { el.style.opacity = "0.35"; });
-  const r = await api("/tasks/clear", {ids});
-  selected.clear(); showClearSelected();
-  showGroupUndo(r.message || "Cleared.");
-};
+  ids.forEach(id => { const el = document.querySelector(`.item[data-id="${id}"]`); if (el) el.style.opacity = "0.35"; });
+  const r = await api("/tasks/clear", {ids}).catch(() => ({ok: false}));
+  if (r.ok) ids.forEach(id => selected.delete(id));
+  showSelection();
+  showDeleted(r, (r.ids || ids).length);
+});
+function showDeleted(r, n) {
+  if (r.ok) return showGroupUndo(`Deleted ${n} task${n === 1 ? "" : "s"}.`);
+  renderSide(S);   // nothing was deleted: show the tasks as they were
+  showUndo(r.message || "That didn't work. Nothing was deleted.", 0); $("undobtn").hidden = true;
+}
 function showGroupUndo(text) {
   showUndo(text, 0);
   $("undobtn").onclick = async () => { await api("/tasks/undo_clear", {}); hideUndo(); };
+  armUndo(15000);   // many tasks at once: more time to change your mind
 }
 $("groupchips").onclick = e => {
   const g = e.target.closest("[data-g]"); if (!g) return;
@@ -936,7 +1200,7 @@ function showUndo(text, id) {
   armUndo();
 }
 function hideUndo() { const bar = $("undobar"); if (bar) bar.classList.remove("show"); }
-function armUndo() { clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, 6000); }
+function armUndo(ms = 6000) { clearTimeout(undoTimer); undoTimer = setTimeout(hideUndo, ms); }
 // the undo timer waits while the pointer or keyboard focus is on the bar
 if ($("undobar")) {
   const bar = $("undobar"), hold = () => clearTimeout(undoTimer), resume = () => { if (bar.classList.contains("show")) armUndo(); };
@@ -1292,7 +1556,8 @@ async function showAbout() {
 }
 
 // ---------- loop
-setInterval(() => { $("clock").textContent = new Date().toLocaleString([], {weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}); }, 1000);
+const showClock = () => { $("todaydate").textContent = new Date().toLocaleDateString([], {weekday: "long", day: "numeric", month: "long"}); $("clock").textContent = new Date().toLocaleString([], {weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"}); };
+showClock(); setInterval(showClock, 1000);
 async function poll() {
   try { render(await api("/state")); }
   catch (e) { $("statusText").textContent = e.message === "forbidden" && !local ? "Not paired" : "Waiting for ActOS…"; $("orb").className = "orb off";

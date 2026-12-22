@@ -122,7 +122,7 @@ def test_the_sorter_starts_by_itself_once_a_day_and_not_at_night(app, monkeypatc
 
 def test_the_window_groups_later_and_asks_before_clearing():
     html = (Path(__file__).resolve().parents[1] / "app" / "web" / "index.html").read_text()
-    assert '"/tasks/clear_group"' in html and '"/tasks/undo_clear"' in html and "Tap again to clear" in html
+    assert '"/tasks/clear_group"' in html and '"/tasks/undo_clear"' in html and "Tap again to delete" in html
     for label in ("Past due", "Events over", "No action needed", "Put off", "Due later", "No deadline"):
         assert label in html
 

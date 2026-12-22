@@ -637,8 +637,9 @@ class ActOS:
         """5.0: every open task, no limit, in two lists. Urgent: due this week (within 7 days) or overdue for at most
         7 days, and new most-important tasks without a deadline. Later: everything else, in groups you can clear
         at once: past due, events over, no action needed, put off, due later, no deadline."""
-        out = []
+        out, places = [], self.task_places()   # 7.4: where you dragged a task wins over the rules below (D21)
         for s, task, info in R.rank(self.store.all_open(), now, self.calendar.busy(), self.store):
+            place = places.get(str(task["id"]), {})
             back = R.parse_dt(task.get("snooze_until")) if task.get("status") == "snoozed" else None
             put_off = back is not None and back > now
             parked = (task.get("snooze_until") or "").startswith("9999")
@@ -654,11 +655,16 @@ class ActOS:
             urgent = not put_off and not event_over and (
                 (deadline is not None and deadline - now <= self.URGENT_WITHIN and recent)
                 or (deadline is None and int(task.get("importance") or 3) >= 5 and fresh))
+            by_rule = urgent
+            if place.get("section") and not put_off:   # "later, tomorrow" still puts a placed task off until then
+                urgent = place["section"] == "urgent"
             if urgent:
                 group = ""
+            elif place.get("group") and not put_off:
+                group = place["group"]
             elif parked:
                 group = "noaction"
-            elif put_off:
+            elif put_off or by_rule:   # by_rule: it would be urgent, but you moved it to Later
                 group = "putoff"
             elif deadline is not None and deadline < now:
                 group = "events" if event_over else "past"
@@ -667,11 +673,64 @@ class ActOS:
             else:
                 group = "nodate"
             out.append({"id": task["id"], "title": task["title"], "who": task["who"], "minutes": info["effort"],
-                        "area": area_of(task), "score": round(s, 3),
+                        "area": place.get("area") or area_of(task), "score": round(s, 3),
                         "due": R.when_text(deadline, now) if deadline else "", "overdue": info["overdue"],
                         "section": "urgent" if urgent else "later", "group": group,
                         "back": ("no action needed" if parked else R.when_text(back, now)) if put_off else ""})
         return out
+
+    def task_places(self):
+        """7.4: where you dragged tasks: {"12": {"section": "later", "group": "nodate", "area": "work"}}."""
+        return json.loads(self.store.get_state("task_places", "{}") or "{}")
+
+    def move_tasks(self, ids, section="", group="", area=""):
+        """7.4 (D21): put tasks where you dropped them. They stay there until you move them again. A task moved to
+        Urgent, or to another Later group, is no longer put off. Undo puts all of them back."""
+        if section not in ("", "urgent", "later") or area not in ("", "work", "personal") or not (section or area) \
+                or (group and (section != "later" or group not in dict(self.LATER_GROUPS))):
+            return False, "unknown place", []
+        with self.store.lock:   # read and write in one step
+            open_ids = {str(x["id"]) for x in self.store.all_open()}
+            places = {k: v for k, v in self.task_places().items() if k in open_ids}
+            before = []
+            for task_id in ids:
+                task = self.store.get(int(task_id))
+                if not task or str(task["id"]) not in open_ids:
+                    continue
+                key = str(task["id"])
+                before.append({"id": task["id"], "status": task["status"], "snooze_until": task.get("snooze_until"),
+                               "place": places.get(key)})
+                place = dict(places.get(key) or {})
+                if section:
+                    place["section"] = section
+                    place.pop("group", None)
+                    if group:
+                        place["group"] = group
+                    if task["status"] == "snoozed" and (section == "urgent" or group):
+                        self.store.update(task["id"], status="open", snooze_until=None)
+                if area:
+                    place["area"] = area
+                places[key] = place
+            self.store.set_state("task_places", json.dumps(places))
+            self.store.set_state("tasks_moved", json.dumps(before))
+        where = section.capitalize() or area.capitalize()
+        if before:
+            log("TASK", f"You moved {len(before)} task{'s' if len(before) != 1 else ''} to {where}")
+        return True, f"Moved to {where}.", [b["id"] for b in before]
+
+    def undo_move(self):
+        with self.store.lock:
+            before, places = json.loads(self.store.get_state("tasks_moved", "[]") or "[]"), self.task_places()
+            for b in before:
+                task = self.store.get(b["id"])
+                if task and task["status"] in ("open", "snoozed"):   # done or deleted since then: stays so
+                    self.store.update(b["id"], status=b["status"], snooze_until=b["snooze_until"])
+                places.pop(str(b["id"]), None)
+                if b["place"]:
+                    places[str(b["id"])] = b["place"]
+            self.store.set_state("task_places", json.dumps(places))
+            self.store.set_state("tasks_moved", "[]")
+        return True, "Moved back." if before else "Nothing to undo."
 
     def clear_group(self, group, now=None):
         """5.0: clear one Later group at once (marked "not needed"). Undo brings the whole group back."""

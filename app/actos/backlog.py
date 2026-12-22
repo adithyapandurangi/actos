@@ -81,8 +81,9 @@ def proposal(app, verdicts=None):
     """The tasks the door would not have made: email tasks whose email needs nothing, and event tasks."""
     verdicts = verdicts if verdicts is not None else json.loads(app.store.get_state("backlog_verdicts", "{}") or "{}")
     move, why = [], {"event": 0, "notice": 0, "security": 0}
+    placed = json.loads(app.store.get_state("task_places", "{}") or "{}")   # 7.4: you put it there yourself: it stays (D21)
     for task in app.store.all_open():
-        if task.get("snooze_until") == PARKED:
+        if task.get("snooze_until") == PARKED or placed.get(str(task["id"]), {}).get("section"):
             continue
         v = verdicts.get(task["source_ref"]) if task["source"] == "email" else None
         if is_event_task(task["title"]) or (v and v.get("why") == "event" and v["verdict"] != "task"):

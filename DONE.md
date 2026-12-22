@@ -1,6 +1,6 @@
 # DONE.md: what was done from TASKS.md
 
-All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.3) and pushed.
+All tasks in TASKS.md (0 to 6) are built, tested, installed on the laptop (now 7.4) and pushed.
 
 Written by Claude Code while the owner was asleep (18 to 19 Dec 2026). Each task is one commit in the public
 repository; the commit body says why, which files, and the test counts.
@@ -112,3 +112,17 @@ it is now checked right before acting.
 - "hello" didn't land: the text editor was already open and stayed behind. open_app now asks the app to come forward
   (org.freedesktop.Application.Activate, allowed by GNOME; org.gnome.Shell.FocusApp is refused). Rule: ctrl+n
   before typing, so the owner's own open document (one was in front) is never changed.
+
+## Version 7.4 (owner's words, 22 Dec): the task list (F-44, F-110, F-111, D11)
+
+- "the tick box is below the title": tick box, title and buttons are now one row; "Select all" is on the title's line.
+- "select all and then delete all": a Delete button beside "Select all" for each list ("Delete all", or "Delete 3").
+  It replaces "Clear selected". Tasks are marked "not needed", as before, so Undo brings them back.
+- "email checked takes a lot of space": the line moved beside All, Grouped, Work, Personal.
+- "drag and drop the tasks to other sections as i want": decision D21. core.py move_tasks, undo_move, task_places;
+  /tasks/move and /tasks/undo_move. ActOS suggests a task moved to Urgent first; the backlog sorter leaves placed
+  tasks alone. "Later, tomorrow" still puts a placed task off until then.
+- "plain and blank, use stunning colors and graphics": a new style layer in app/web/index.html (both themes), a globe
+  behind the conversation, a coloured Today card. Motion stops when the system asks for less motion.
+- The separate phone page (phone.html) still says "Clear selected".
+- Owner to confirm on the laptop: F-44.
