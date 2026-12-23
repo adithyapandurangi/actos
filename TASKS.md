@@ -1,6 +1,6 @@
 # TASKS.md for ActOS 6.5
 
-Written from the public `actos` repository (version 6.4, commit 9cc46f2) and the report of 18 Dec 2026, 00:33.
+Written from the public `actos` repository (version 6.4, commit 7506474) and the report of 18 Dec 2026, 00:33.
 Work in the private source folder, not in the public copy (the public copy is rebuilt on every push).
 
 Do the tasks in order. One commit per task. Do not change anything this file doesn't ask for.

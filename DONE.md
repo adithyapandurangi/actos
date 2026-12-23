@@ -10,13 +10,13 @@ repository; the commit body says why, which files, and the test counts.
 | Task | What was done | Commit |
 |------|---------------|--------|
 | 0 | tests/test_features.py: one test per built-in feature (email every 10 min, calendar every 15 min, wake detector at start, add/done/drop/undo, one-off worker, update zip found, listening after a restart, clear several). Rule 8/9 in both CLAUDE.md files. | Task 0 |
-| 1A | The brain can't switch the microphone off any more (stop_listening tool removed). Saying "stop listening" still works. Banner "Microphone off: tap to turn on". Report lists the last 5 switches with the reason. | 9cf6692 |
-| 1B | engine/miclevels.py: Capture 60 %, boost 0 at start, user's own levels kept, ACT_MIC_LEVELS=off. Level meter and Quieter/Louder in Settings > Voice. Room check at start. "Only my voice" switch, pauses itself for a day after 4 turned-away answers. Missed speech in the report. | 91cb85a |
-| 1C | Two spoken tries, then 2 minutes on the screen, then "Waiting for your answer: ..." on the task list. Only a real no is a no. | 39c1caf |
-| 2 | Email every 10 minutes even when the brain is busy (retry after 1 minute), door errors retried 3 times then "Couldn't sort, please look", last-check line under the task lists, announcement and desktop notification for new email tasks. | fb26fff |
-| 3 | Clear several tasks (ticks, select a whole list, Undo), the list keeps its scroll place; also on the phone page. | d36ccab |
-| 4 | Arguments converted to the schema's type (create_worker and dismiss_task no longer fail on a number). Web search in an outage says "The internet isn't working right now" and retries once when back. The local log names the confidential word that matched; the report hides it. | a3e6e8a |
-| Ask | ActOS asks before sending or posting (Send/Post/Publish/Submit/Reply buttons, Ctrl+Enter, mail, curl POST/upload, git push, gh create, scp, twine/npm publish). | 12c1456 |
+| 1A | The brain can't switch the microphone off any more (stop_listening tool removed). Saying "stop listening" still works. Banner "Microphone off: tap to turn on". Report lists the last 5 switches with the reason. | 36ddc97 |
+| 1B | engine/miclevels.py: Capture 60 %, boost 0 at start, user's own levels kept, ACT_MIC_LEVELS=off. Level meter and Quieter/Louder in Settings > Voice. Room check at start. "Only my voice" switch, pauses itself for a day after 4 turned-away answers. Missed speech in the report. | 1e9d672 |
+| 1C | Two spoken tries, then 2 minutes on the screen, then "Waiting for your answer: ..." on the task list. Only a real no is a no. | 37a6b30 |
+| 2 | Email every 10 minutes even when the brain is busy (retry after 1 minute), door errors retried 3 times then "Couldn't sort, please look", last-check line under the task lists, announcement and desktop notification for new email tasks. | 48fcb08 |
+| 3 | Clear several tasks (ticks, select a whole list, Undo), the list keeps its scroll place; also on the phone page. | 274fbee |
+| 4 | Arguments converted to the schema's type (create_worker and dismiss_task no longer fail on a number). Web search in an outage says "The internet isn't working right now" and retries once when back. The local log names the confidential word that matched; the report hides it. | 8933be2 |
+| Ask | ActOS asks before sending or posting (Send/Post/Publish/Submit/Reply buttons, Ctrl+Enter, mail, curl POST/upload, git push, gh create, scp, twine/npm publish). | 33af00f |
 
 Tests: 940 in the source suite, all passed (936 passed and 4 skipped in the public copy). Task 4 added 9 tests,
 the ask policy 28.
@@ -41,12 +41,12 @@ the ask policy 28.
 
 | Step | What was done | Commit |
 |------|---------------|--------|
-| 5.1 (6.6) | Screenshots through Ubuntu's screenshot portal (gnome-screenshot gives an empty picture on Wayland, checked). Settings > Report: "Seeing the screen" and a Test button. | 581af9c |
-| 5.2 (6.7) | screen_elements: the window's controls, numbered, with places (inside the window; Wayland gives no screen places, checked). | 3b02c54 |
-| 5.3 (6.8) | click_element, type_into, scroll; the app's own click first, then the mouse, then a screenshot and the local vision brain. Never pays (also the old click tool now). | e8ced0b |
-| 5.4 (6.9) | do_on_screen: look, one step, look again, up to 20 steps; Stop ends it; local brain only. Dry run with the real brain: chose the right button in 9.6 s. | 11163da |
+| 5.1 (6.6) | Screenshots through Ubuntu's screenshot portal (gnome-screenshot gives an empty picture on Wayland, checked). Settings > Report: "Seeing the screen" and a Test button. | 2ed243b |
+| 5.2 (6.7) | screen_elements: the window's controls, numbered, with places (inside the window; Wayland gives no screen places, checked). | 1fb483d |
+| 5.3 (6.8) | click_element, type_into, scroll; the app's own click first, then the mouse, then a screenshot and the local vision brain. Never pays (also the old click tool now). | 29e64d3 |
+| 5.4 (6.9) | do_on_screen: look, one step, look again, up to 20 steps; Stop ends it; local brain only. Dry run with the real brain: chose the right button in 9.6 s. | 1a6b711 |
 | 5.5 | Tests with a fake screen, fake ydotool and fake vision are in tests/test_v66.py (36 tests). The real end-to-end check is yours (below). | |
-| 6 (7.0) | MCP client (servers in ~/.actos/mcp.json, Settings > Connections, all rules) and MCP server (`actos mcp`, 7 tools). Checked end to end with a real MCP client against the running ActOS. | 90354cc |
+| 6 (7.0) | MCP client (servers in ~/.actos/mcp.json, Settings > Connections, all rules) and MCP server (`actos mcp`, 7 tools). Checked end to end with a real MCP client against the running ActOS. | 539da7e |
 
 Tests at 7.0: 984 in the source suite, all passed (980 passed and 4 skipped in the public copy).
 
